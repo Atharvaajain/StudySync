@@ -6,7 +6,7 @@ status but studies at their own pace.
 
 > _Your study time is always yours. Rooms give presence and shared tasks — never a shared timer._
 
-**Status: MVP finalization** (branch `feature/phase-3-finalization`). Everything from Phases 0–2
+**Status: MVP finalization** (all work is on `main`). Everything from Phases 0–2
 (accounts, solo timer, rooms, live statuses, room tasks, auto-save, restart safety) plus weekly /
 monthly charts, an activity heatmap, a break-end browser notification, a responsive UI down to
 360 px, clearer loading and error states, production configuration and deployment preparation.

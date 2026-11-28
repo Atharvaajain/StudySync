@@ -6,10 +6,11 @@ Read this first, every session. It is the standing brief for Claude (and any eng
 
 **Architecture v1.1 APPROVED (with clarifications, ARCHITECTURE §5).** Implemented so far:
 Phase 0 (spike), Phase 1 (solo core), Phase 2 (rooms) and the MVP finalization
-(`feature/phase-3-finalization`: charts, heatmap, break notification, UX pass, security review,
-production config, deployment preparation). **Not deployed; not launch-ready** until password
-reset and account deletion (D-4) exist. Awaiting the product owner's approval — do not start
-new work until it is given. Reports: `docs/phase-<n>/TEST_REPORT.md`; deployment:
+(charts, heatmap, break notification, UX pass, security review, production config, deployment
+preparation), merged into `main` on 2026-11-28 at the product owner's request; the phase branches
+were removed (one branch). **Not deployed; not launch-ready** until password
+reset and account deletion (D-4) exist. Do not start new work until the product owner
+asks for it. Reports: `docs/phase-<n>/TEST_REPORT.md`; deployment:
 `docs/DEPLOYMENT.md`; readiness and open blockers: `docs/PRODUCTION_READINESS.md`.
 
 ## Engineering governance (standing rules from the product owner — apply for the whole project)

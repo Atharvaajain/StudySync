@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Branch | `feature/phase-3-finalization` (not merged into `main`) |
+| Branch | `main` (merged from `feature/phase-3-finalization` on 2026-11-28 at the product owner's request) |
 | Date | 2026-11-01 |
 | Verdict | **Not production-ready yet.** All automated checks pass and the Vercel + Render + Neon setup was rehearsed locally, but two critical items remain open (§4): the D-4 account features and a real deployment check. |
 
