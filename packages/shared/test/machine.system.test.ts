@@ -211,6 +211,7 @@ describe('RT-12 (type level): no room-timer event exists', () => {
       session_state: true,
       member_joined: true,
       member_left: true,
+      member_removed: true,
       status_changed: true,
       room_task_updated: true,
       personal_task_updated: true,

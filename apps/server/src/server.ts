@@ -136,6 +136,7 @@ export function createStudySyncServer(options: CreateServerOptions): StudySyncSe
     stats,
     rooms,
     memberStatus,
+    roomPresence,
     maintenance,
     rateLimits: httpRateLimits,
   });

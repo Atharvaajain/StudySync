@@ -230,3 +230,32 @@ test('room history (F-48): each member keeps their own time per day; breaks neve
   await page.getByRole('link', { name: /Back to the room/ }).click();
   await expect(page.getByTestId('room-code')).toHaveText(alice.code);
 });
+
+test('D-8: leaving a room from the dashboard removes it for me only; rejoin with the code', async ({
+  browser,
+}) => {
+  const alice = await createRoomViaUi(await browser.newContext(), 'Leave Alice', 'Leave Room');
+  const bob = await joinRoomViaUi(await browser.newContext(), 'Leave Bob', alice.code);
+  const member = (page: Page, name: string) =>
+    page.locator(`[data-testid="member-row"][data-user-name="${name}"]`);
+  await expect(member(alice.page, 'Leave Bob')).toHaveCount(1);
+  // The room screen's button only closes the screen; Bob is still a member.
+  await expect(bob.getByTestId('leave-room')).toHaveText('Exit room');
+
+  await bob.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  const row = bob.locator('[data-testid="my-room"][data-room-name="Leave Room"]');
+  await row.getByTestId('leave-room-forever').click();
+  await expect(row.getByTestId('leave-room-confirm')).toContainText(alice.code);
+  await row.getByRole('button', { name: 'Cancel' }).click();
+  await expect(row.getByTestId('leave-room-confirm')).toHaveCount(0);
+  await row.getByTestId('leave-room-forever').click();
+  await row.getByTestId('leave-room-confirm-yes').click();
+  await expect(row).toHaveCount(0);
+  // Alice's room drops Bob live; her room and everything in it stay.
+  await expect(member(alice.page, 'Leave Bob')).toHaveCount(0);
+  await expect(alice.page.getByTestId('room-name')).toHaveText('Leave Room');
+
+  // Bob rejoins with the code and appears again.
+  await joinRoomViaUi(bob, 'Leave Bob', alice.code);
+  await expect(member(alice.page, 'Leave Bob')).toHaveCount(1);
+});

@@ -138,7 +138,7 @@ auto-save, Today in this room.
 | # | Step | Details |
 |---|---|---|
 | 2.1 | Room creation and codes | `POST /rooms` with code generation (32-char alphabet, 6 chars, `crypto.randomInt`, retry on unique violation). Create Room dialog with copy-code and share-link buttons. |
-| 2.2 | Join and My Rooms | `POST /rooms/join {code}` (rate-limited, uniform `INVALID_CODE`, `ROOM_FULL` at 50 (D-3), membership idempotent and permanent (D-2)). `/join/:code` link route. `GET /rooms` My Rooms list with one-click rejoin. |
+| 2.2 | Join and My Rooms | `POST /rooms/join {code}` (rate-limited, uniform `INVALID_CODE`, `ROOM_FULL` at 50 (D-3), membership idempotent (D-2); leaving for good added later by D-8). `/join/:code` link route. `GET /rooms` My Rooms list with one-click rejoin. |
 | 2.3 | Room screen | Replace the spike page: header (name, code), **all members** with 🟢/🟡/⚪/⚫, room tasks, your timer, Today in this room. `GET /rooms/:id/members`. The `join_room` ack carries all snapshots. One room presence per user. Display grace ("reconnecting" → Offline after 2 min). |
 | 2.4 | Session ↔ room rules | Start in a room (`MUST_START_IN_CURRENT_ROOM`). **Study with friends** button on the solo timer → create room → `join_room` moves the session (segment split). Joining while solo-studying moves the session. `SESSION_IN_OTHER_ROOM` for a second room (no side effects). `NOT_IN_SESSION_ROOM` for resume. |
 | 2.5 | Room tasks | `GET /rooms/:id/tasks`. Socket task events for room tasks with membership checks. Delete restricted to task creator or room creator. `room_task_updated` broadcast after commit. |
@@ -156,7 +156,7 @@ countdowns. Each runs an independent timer. Room tasks sync within 1 s. A solo s
 into a room without resetting. Network blips under 2 min change nothing. Longer drops
 auto-save at the disconnect instant. 30 min in Break Over auto-saves. All of this survives a
 server restart. Membership, presence and sessions behave as separate concepts. Membership
-persists (D-2), rooms never exceed 50 members (D-3), and solo and room liveness behave exactly
+persists until the member leaves (D-2, D-8), rooms never exceed 50 members (D-3), and solo and room liveness behave exactly
 as documented in ARCHITECTURE §11.3 (D-7).
 
 ---
@@ -247,6 +247,6 @@ manual checklist is complete, and you approve the release.
 | Category | Items |
 |---|---|
 | **Not building (spec)** | Video, voice, chat, file or screen sharing, AI, notes, music, calendar, friends, public communities, leaderboards |
-| **Not in the MVP (decided)** | "Still studying?" empty-chair prompt (D-1). Leaving room membership, room rename, room deletion (D-2). Password change. |
+| **Not in the MVP (decided)** | "Still studying?" empty-chair prompt (D-1). Room rename, room deletion (D-2). Password change. (Leaving a room was added by D-8, 2026-12-10.) |
 | **Future enhancements (post-MVP, not scheduled)** | Member removal, room-code regeneration (D-2; design notes in ARCHITECTURE §5.2) |
 | **Pre-launch only (Phase 5)** | Password reset, account deletion (D-4) |

@@ -161,7 +161,7 @@ solo and room sessions (every row of the ARCHITECTURE §11.3 table), `EventColle
 | `INT-SESS` | Every command × phase through the real service. Rejection codes carry `details.session`. `commandId` replay. `STALE_SESSION`. Attach task. Solo and room rules (`MUST_START_IN_CURRENT_ROOM`, `SESSION_IN_OTHER_ROOM`, `NOT_IN_SESSION_ROOM`). Room move splits segments. Summary values (studied, breaks per I-12, where, task, completed tasks). |
 | `INT-ACC` | Daily totals Solo / Rooms / Total via the split query on the §6 matrix. Running segment included. Sessions that end and restart merge per day. **Timezone snapshot (D-6):** after `users.timezone` changes, every historical daily total is unchanged; a segment running across the change keeps its old snapshot; the next segment uses the new zone. |
 | `INT-STATS` | `today`, `daily` (zero-filled), `streak` (computed, I-11), `periods`, `heatmap`, range caps |
-| `INT-ROOMS` | Create (code format, collision retry with a forced-collision generator), join by code (case-insensitive, idempotent, `INVALID_CODE`, `ROOM_FULL`), My Rooms order, member list with offline members, Today in this room (each member's own today), room history. Rooms persist with zero sessions (R7). **Membership is permanent (D-2):** End Study, `leave_room` and disconnects never delete it, and no API path removes it. **Limit (D-3):** the 51st join → `ROOM_FULL`. |
+| `INT-ROOMS` | Create (code format, collision retry with a forced-collision generator), join by code (case-insensitive, idempotent, `INVALID_CODE`, `ROOM_FULL`), My Rooms order, member list with offline members, Today in this room (each member's own today), room history. Rooms persist with zero sessions (R7). **Membership ends only by leaving (D-2, D-8):** End Study, `leave_room` and disconnects never delete it; `DELETE /rooms/:roomId/membership` removes only the caller's own membership, pushes `member_removed` at once, stops room pushes to the leaver, is refused with `SESSION_IN_THIS_ROOM` while their session lives there (any phase), leaves a solo session untouched, and the leaver can rejoin by code. **Limit (D-3):** the 51st join → `ROOM_FULL`. |
 | `INT-RESILIENCE` | Grace expiry via sweeper. Idle expiry via sweeper. Lease-lost detection. **Restart recovery:** a second app instance on the same DB with an empty presence store; overdue deadlines applied stamped at the deadline; break countdown still correct; no phase changes because of the restart. |
 
 ### 5.5 Concurrency tests (real parallelism, run 20× in CI, 100× nightly)
@@ -374,7 +374,7 @@ manual:  performance suite
 | Decision | Proven by |
 |---|---|
 | D-1 No empty-chair prompt; idle and disconnect rules unchanged | Machine table (no idle deadline while `STUDYING` / `ON_BREAK`), P6, RT-8 |
-| D-2 Membership permanent | INT-ROOMS (no delete path), SEC-1 (no removal endpoint or event), E2E-12 |
+| D-2 / D-8 Membership ends only by leaving | INT-ROOMS (leave for good, refusal while studying there, rejoin), SEC-1 (no removal of others, no room deletion or rename), E2E-12, E2E D-8 (dashboard leave and rejoin) |
 | D-3 50-member limit | INT-ROOMS (51st join), CT-10 |
 | D-4 Password reset and account deletion in pre-launch | Phase 5 tests (written then); SEC-1 confirms no such endpoints before Phase 5 |
 | D-5 Break hint, rules unchanged | Frontend break-screen test, RT-4a/RT-4b during `ON_BREAK` |

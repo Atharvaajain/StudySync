@@ -4,13 +4,15 @@
  * - Joins on mount and after every reconnect (presence is per socket).
  * - Leaving the room SCREEN ends this socket's presence only (ARCHITECTURE §11.3: the room stays
  *   live while it is open on another tab or device): the shared socket reconnects without a
- *   room. The explicit "Leave" button sends `leave_room` (all of my sockets). Membership is
- *   permanent either way (D-2).
+ *   room. The explicit "Exit room" button sends `leave_room` (all of my sockets). Neither
+ *   changes membership: leaving a room for good is the dashboard's "Leave" (D-8), which
+ *   arrives here as `member_removed`.
  * - Member statuses are each member's OWN timer status. There is no room timer (R1/R2).
  * - Stale member pushes are dropped by version (§12.5).
  */
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import type { MemberStatusDto, RoomDto } from '@studysync/shared';
+import { useAuth } from '../auth/AuthContext';
 import { serverClock } from '../lib/serverClock';
 import { useRealtime } from './RealtimeProvider';
 
@@ -21,6 +23,8 @@ export interface RoomState {
   error: string | null;
   /** Code of the last join error (NOT_FOUND = not a member / no such room). */
   errorCode: string | null;
+  /** I left this room for good (D-8), here or on another device. */
+  removed: boolean;
 }
 
 type Action =
@@ -28,6 +32,8 @@ type Action =
   | { type: 'left' }
   | { type: 'member'; member: MemberStatusDto }
   | { type: 'member_offline'; userId: string }
+  | { type: 'member_removed'; userId: string }
+  | { type: 'removed' }
   | { type: 'error'; error: string | null; code?: string | null };
 
 const initialState: RoomState = {
@@ -36,6 +42,7 @@ const initialState: RoomState = {
   members: {},
   error: null,
   errorCode: null,
+  removed: false,
 };
 
 function mergeMember(
@@ -76,6 +83,14 @@ function reducer(state: RoomState, action: Action): RoomState {
         },
       };
     }
+    case 'member_removed': {
+      if (!state.members[action.userId]) return state;
+      const members = { ...state.members };
+      delete members[action.userId];
+      return { ...state, members };
+    }
+    case 'removed':
+      return { ...state, inRoom: false, removed: true };
     case 'error':
       return { ...state, error: action.error, errorCode: action.code ?? null };
   }
@@ -83,6 +98,7 @@ function reducer(state: RoomState, action: Action): RoomState {
 
 export function useStudyRoom(roomId: string) {
   const { socket, call, applySession } = useRealtime();
+  const myId = useAuth().user?.id ?? null;
   const [state, dispatch] = useReducer(reducer, initialState);
   const wantInRoom = useRef(true);
 
@@ -110,23 +126,34 @@ export function useStudyRoom(roomId: string) {
     const onLeft = ({ roomId: r, userId }: { roomId: string; userId: string }) => {
       if (r === roomId) dispatch({ type: 'member_offline', userId });
     };
+    const onRemoved = ({ roomId: r, userId }: { roomId: string; userId: string }) => {
+      if (r !== roomId) return;
+      if (userId === myId) {
+        wantInRoom.current = false; // the server already ended this socket's presence
+        dispatch({ type: 'removed' });
+      } else {
+        dispatch({ type: 'member_removed', userId });
+      }
+    };
     socket.on('connect', onConnect);
     socket.on('member_joined', onMember);
     socket.on('status_changed', onMember);
     socket.on('member_left', onLeft);
+    socket.on('member_removed', onRemoved);
     if (socket.connected) onConnect();
     return () => {
       socket.off('connect', onConnect);
       socket.off('member_joined', onMember);
       socket.off('status_changed', onMember);
       socket.off('member_left', onLeft);
+      socket.off('member_removed', onRemoved);
       // Leaving the screen: this socket stops showing the room (reconnect without a room).
       if (socket.connected && wantInRoom.current) {
         socket.disconnect();
         socket.connect();
       }
     };
-  }, [socket, roomId, join]);
+  }, [socket, roomId, join, myId]);
 
   const leave = useCallback(async () => {
     wantInRoom.current = false;

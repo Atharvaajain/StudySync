@@ -1,7 +1,8 @@
 /**
  * Rooms and membership (ARCHITECTURE §11, API_DESIGN §5 Rooms), stored in PostgreSQL.
  * - Rooms are reusable and carry NO timer state (R2, R7).
- * - Membership is permanent: there is no removal path (D-2). "Leave" ends presence only.
+ * - Membership lasts until the member leaves the room themselves (D-8, amending D-2). Nobody
+ *   can remove someone else, and rooms are never deleted. `leave_room` ends presence only.
  * - At most ROOM_MAX_MEMBERS members per room (D-3), enforced under a room row lock.
  * - Codes: 6 characters from the 32-character alphabet, `crypto.randomInt`, unique (retry on
  *   collision). The code is the access credential: every unknown or malformed code gets the
@@ -19,7 +20,7 @@ import {
   type TodayInRoomDto,
 } from '@studysync/shared';
 import type { Clock } from '../../lib/clock';
-import { Prisma, isUniqueViolation, toDate, transaction, type Db } from '../../lib/db';
+import { Prisma, isUniqueViolation, lockUser, toDate, transaction, type Db } from '../../lib/db';
 import { AppError } from '../../lib/errors';
 import { toIso } from '../../lib/time';
 import { assertRange } from '../stats/statsService';
@@ -103,7 +104,7 @@ export class RoomService {
   }
 
   /**
-   * POST /rooms/join: membership by code (idempotent, permanent). `assertCanEnter` rejects a
+   * POST /rooms/join: membership by code (idempotent; rejoining after leaving works the same). `assertCanEnter` rejects a
    * session that lives in another room BEFORE any membership change (I-06).
    */
   async joinByCode(
@@ -153,6 +154,29 @@ export class RoomService {
       data: { lastVisitedAt: toDate(this.deps.clock.now()) },
     });
     if (updated.count === 0) throw new AppError('NOT_FOUND');
+  }
+
+  /**
+   * DELETE /rooms/:roomId/membership (D-8): the caller stops being a member. Refused with
+   * SESSION_IN_THIS_ROOM while their ACTIVE session lives in this room. Checked under the same
+   * per-user advisory lock as every session mutation, so a session can't start in between.
+   * The room, its tasks and everyone's recorded study stay; the caller can rejoin by code.
+   */
+  async removeMember(roomId: string, userId: string): Promise<void> {
+    await transaction(this.deps.db, async (tx) => {
+      await lockUser(tx, userId);
+      const member = await tx.roomMember.findUnique({
+        where: { roomId_userId: { roomId, userId } },
+        select: { userId: true },
+      });
+      if (!member) throw new AppError('NOT_FOUND');
+      const active = await tx.studySession.findFirst({
+        where: { userId, roomId, status: 'ACTIVE' },
+        select: { id: true },
+      });
+      if (active) throw new AppError('SESSION_IN_THIS_ROOM');
+      await tx.roomMember.delete({ where: { roomId_userId: { roomId, userId } } });
+    });
   }
 
   /** Throws NOT_FOUND unless the user is a member (no existence leak). */

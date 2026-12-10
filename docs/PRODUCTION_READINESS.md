@@ -13,9 +13,9 @@
 | 1 | Requirements review (F-01…F-49, ARCHITECTURE §2) | ✅ with gaps in §3 | Each requirement mapped to code and tests |
 | 2 | Static checks: TypeScript strict (4 workspaces), ESLint, Prettier | ✅ | `npm run typecheck / lint / format:check` |
 | 3 | Unit tests: timer core (exhaustive user and system tables, P1–P9), shared contract, web, server | ✅ 204 | Vitest |
-| 4 | Database + integration tests on PostgreSQL 16 (schema constraints, auth, rooms, stats, timezone, authorization matrix) | ✅ 54 | Vitest `server-db` |
+| 4 | Database + integration tests on PostgreSQL 16 (schema constraints, auth, rooms, stats, timezone, authorization matrix) | ✅ 56 | Vitest `server-db` |
 | 5 | Real-time tests (real server + Socket.IO clients; solo, rooms, liveness, restart, multi-room, polling) | ✅ 51 | Vitest `server-db` |
-| 6 | E2E (Chromium): Phases 0–3 + readiness (invite link, room errors) + room history | ✅ 28 / 28 | Playwright |
+| 6 | E2E (Chromium): Phases 0–3 + readiness (invite link, room errors) + room history + leaving a room | ✅ 29 / 29 | Playwright |
 | 7 | Invariant audit (DATABASE_DESIGN §8) after every DB test and on the rehearsal database | ✅ no violations | `npm run db:audit` |
 | 8 | Requirement verification — timer, breaks, sessions, rooms, tasks, timezone, history, streak | ✅ | §2 |
 | 9 | Security review — authentication, authorization, database access, input validation | ✅ | §5 |

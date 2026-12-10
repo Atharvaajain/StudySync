@@ -164,6 +164,7 @@ Socket ack: `{ "ok": false, "error": { "code", "message", "details"? } }`.
 | `MUST_START_IN_CURRENT_ROOM` | 409 | `start_study` with a `roomId` different from the user's current room presence (I-07) |
 | `NOT_IN_SESSION_ROOM` | 409 | `resume_study` for a room session from a socket not in that room |
 | `SESSION_IN_OTHER_ROOM` | 409 | Join or enter another room while the session lives in room A (I-06). `details.roomName`. |
+| `SESSION_IN_THIS_ROOM` | 409 | Leave a room (D-8) while the caller's active session lives in it: End Study first |
 | `TASK_NOT_ATTACHABLE` | 409 | Task is not yours or not in the session's room (I-17) |
 | `VERSION_CONFLICT` | 409 | `task_update` with a stale `expectedVersion`. `details.current` holds the task. |
 | `TASK_LIMIT_REACHED` | 409 | 500 room tasks / 1,000 personal tasks |
@@ -203,19 +204,21 @@ Every session-related rejection includes `details.session` (the current `Session
 | 22 | GET | `/rooms/:roomId/tasks` | member | Room tasks | 2 |
 | 23 | GET | `/rooms/:roomId/today` | member | Today in this room | 2 |
 | 24 | GET | `/rooms/:roomId/history` | member | Room history page (per day, per member) | 4 |
+| 27 | DELETE | `/rooms/:roomId/membership` | member | Leave the room for good (D-8); ids are stable, hence 27 | 4 |
 | 25 | GET | `/health` | — | Liveness | 0 |
 | 26 | GET | `/health/ready` | — | Readiness (DB) | 0 |
 | — | POST | `/__test__/clock` | test only | Fast-forward server clock (E2E). Absent unless `NODE_ENV=test` and `ENABLE_TEST_CLOCK=true`. | 0 |
 
 All **mutations of sessions, presence and tasks are socket events** (§7). REST mutations are
-limited to auth, profile, room creation, join by code and acknowledging a summary.
+limited to auth, profile, room creation, join by code, leaving a room (D-8) and acknowledging a
+summary.
 
 **Not in the MVP:**
 - **Pre-launch (Phase 5, D-4):** password reset (request + confirm; needs an email provider)
   and account deletion. Their endpoints are specified in Phase 5.
 - **Future enhancements (D-2):** member removal and room-code regeneration.
-- **No endpoint or event** exists to leave membership, rename a room or delete a room.
-  Membership is permanent in the MVP.
+- **No endpoint or event** exists to remove another member, rename a room or delete a room.
+  Membership ends only when the member leaves (D-8).
 
 ---
 
@@ -249,6 +252,7 @@ limited to auth, profile, room creation, join by code and acknowledging a summar
 | `GET /rooms/:roomId/tasks` | `?status=TODO\|DONE` | `200 { items: TaskDto[] }` | Not deleted. Ordered by status, due date, created. |
 | `GET /rooms/:roomId/today` | — | `200 TodayInRoomDto` | Live, includes running segments. The client refetches every 60 s and on `status_changed`. |
 | `GET /rooms/:roomId/history` | `from, to: LocalDate` (≤ 366 days) | `200 { days: { date, members: { user, studyMs }[] }[] }` | Phase 4. Per member, by that member's local date. |
+| `DELETE /rooms/:roomId/membership` | — | `204` | D-8. The caller leaves the room for good: it leaves My Rooms; the room, its tasks and all recorded study stay. `404` if not a member (or a bad id). `SESSION_IN_THIS_ROOM` while the caller's active session lives in this room (checked under the per-user lock; nothing changes). Then presence ends on all the caller's sockets at once (no display grace), the sockets leave `room:{id}`, and `member_removed` is pushed. Rejoin with `POST /rooms/join`. |
 
 ### Tasks (reads; mutations are socket events)
 
@@ -319,7 +323,7 @@ Every client→server event takes an ack callback:
 | Event | Spec | Payload | Ack `data` | Rules |
 |---|---|---|---|---|
 | `join_room` | ✓ | `{ roomId }` | `{ room: RoomDto, members: MemberStatusDto[], tasks: TaskDto[], today: TodayInRoomDto, session: SessionDto \| null, serverNow }` | Membership required (`NOT_FOUND`). Leaves presence in any other room (I-08). **If the user has an active solo session, it moves into this room** (segment split, F-15, `session_state` cause `MOVED_TO_ROOM`). If the session lives in another room → `SESSION_IN_OTHER_ROOM` (no change). Updates `last_visited_at`. Broadcasts `member_joined`. |
-| `leave_room` | ✓ | `{ roomId }` | `{}` | Presence ends (all of the user's sockets). If the user's session lives in this room, grace starts (I-02, room-session liveness). Others see the last status with `reconnecting`, then `OFFLINE` after 2 min. **Membership is unchanged (permanent, D-2).** |
+| `leave_room` | ✓ | `{ roomId }` | `{}` | Presence ends (all of the user's sockets). If the user's session lives in this room, grace starts (I-02, room-session liveness). Others see the last status with `reconnecting`, then `OFFLINE` after 2 min. **Membership is unchanged** (the room screen's "Exit room" button; leaving for good is `DELETE /rooms/:roomId/membership`, D-8). |
 | `start_study` | ✓ | `{ commandId, roomId: UUID \| null, taskId?: UUID \| null }` | `{ session: SessionDto }` | `roomId` must equal the user's current room presence (or `null` if none): `MUST_START_IN_CURRENT_ROOM`. `SESSION_ALREADY_ACTIVE`. `TASK_NOT_ATTACHABLE`. |
 | `take_break` | ✓ | `{ commandId, sessionId, durationMinutes: 5 \| 10 \| 15 \| 30 }` | `{ session }` | `NOT_STUDYING`, `VALIDATION_ERROR` |
 | `resume_study` | ✓ | `{ commandId, sessionId }` | `{ session }` | `BREAK_NOT_OVER` (until the countdown hits 0), `NOT_ON_BREAK`, `NOT_IN_SESSION_ROOM` |
@@ -341,6 +345,7 @@ Every client→server event takes an ack callback:
 | `session_state` | ✓ | `user:{me}` (all my devices) | `SessionStatePayload` | On connect, and on **every** change to my session: commands, break countdown reaching 0 (`BREAK_OVER`), grace started or ended, auto-save, room move, task attach |
 | `member_joined` | ✓ | `room:{id}` | `{ roomId, member: MemberStatusDto }` | A member's presence begins |
 | `member_left` | ✓ | `room:{id}` | `{ roomId, userId }` | 2-min display grace over → shown `OFFLINE` |
+| `member_removed` | (+) | `room:{id}` and `user:{them}` | `{ roomId, userId }` | The member left the room for good (D-8): drop them from the list. On the leaver's own devices: the room leaves My Rooms and an open room screen says so. |
 | `status_changed` | ✓ | `room:{id}` | `{ roomId, member: MemberStatusDto }` | A member started, took a break (with `breakEndsAt`), reached break over (`IDLE`), resumed, ended (`IDLE`), or lost/regained presence (`reconnecting`) |
 | `room_task_updated` | ✓ | `room:{id}` | `{ roomId, action: 'added' \| 'updated' \| 'deleted', task?: TaskDto, taskId, actorId }` | Any room task change, after commit |
 | `personal_task_updated` | (+) | `user:{me}` | `{ action, task?: TaskDto, taskId }` | Personal task change (keeps my other devices in sync) |
@@ -474,6 +479,7 @@ sequenceDiagram
 | Own profile, own session, own history, own stats | ✗ | ✓ | ✓ | ✓ | ✓ |
 | Join room by valid code | ✗ | ✓ | ✓ (idempotent) | ✓ | — |
 | Read room / members / statuses / tasks / today / history | ✗ | ✗ (404) | ✓ | ✓ | — |
+| Leave the room for good (D-8; not while my session lives there) | ✗ | ✗ (404) | ✓ (self only) | ✓ (self only) | — |
 | `join_room` presence, receive room broadcasts | ✗ | ✗ | ✓ | ✓ | — |
 | Start a session in the room | ✗ | ✗ | ✓ (while present) | ✓ | — |
 | Add / toggle / edit room task | ✗ | ✗ | ✓ | ✓ | ✓ |
@@ -484,7 +490,7 @@ sequenceDiagram
 | See another member's personal totals, tasks or history | ✗ | ✗ | ✗ (only "Today in this room" / room history) | ✗ | — |
 | Control another user's timer | ✗ | ✗ | ✗ | ✗ | ✗ |
 
-Membership is permanent in the MVP (D-2): no endpoint or event leaves membership, removes a
-member, regenerates a code, renames or deletes a room. Member removal and code regeneration are
-future enhancements (ARCHITECTURE §5.2). Password reset and account deletion arrive in the
-pre-launch phase (D-4).
+Membership ends only when the member leaves the room themselves (D-8, not while their session
+lives there). No endpoint or event removes another member, regenerates a code, renames or deletes
+a room. Member removal and code regeneration are future enhancements (ARCHITECTURE §5.2).
+Password reset and account deletion arrive in the pre-launch phase (D-4).

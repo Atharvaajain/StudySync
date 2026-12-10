@@ -33,9 +33,10 @@ const AUDITS: Record<string, (db: Db) => Promise<Row>> = {
     SELECT b.id FROM study_breaks b
     WHERE b.close_reason = 'RESUMED'
       AND NOT EXISTS (SELECT 1 FROM study_segments g WHERE g.session_id = b.session_id AND g.started_at = b.closed_at)`,
-  'G room session user is a member': (db) => db.$queryRaw<Row>`
+  // D-8: a member may leave once their session there has ended, so only ACTIVE sessions count.
+  'G active room session user is a member': (db) => db.$queryRaw<Row>`
     SELECT ss.id FROM study_sessions ss
-    WHERE ss.room_id IS NOT NULL
+    WHERE ss.room_id IS NOT NULL AND ss.status = 'ACTIVE'
       AND NOT EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = ss.room_id AND m.user_id = ss.user_id)`,
   'H rooms have no timer columns': (db) => db.$queryRaw<Row>`
     SELECT column_name AS id FROM information_schema.columns

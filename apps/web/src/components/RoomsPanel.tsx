@@ -1,16 +1,25 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { MyRoomDto, RoomDto } from '@studysync/shared';
+import { useAuth } from '../auth/AuthContext';
 import { api, errorMessage } from '../lib/api';
+import { useRealtime } from '../realtime/RealtimeProvider';
 import { Card, ErrorNote, Loading, inputClass, primaryButton } from './ui';
 
-/** My Rooms (F-19), Create Room (F-11) and Join Room by code (F-14) on the dashboard. */
+/**
+ * My Rooms (F-19), Create Room (F-11), Join Room by code (F-14) and Leave a room for good (D-8)
+ * on the dashboard. Leaving keeps the room for everyone else and all recorded study time.
+ */
 export function RoomsPanel() {
   const navigate = useNavigate();
   const [rooms, setRooms] = useState<MyRoomDto[] | null>(null);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const { socket } = useRealtime();
+  const myId = useAuth().user?.id ?? null;
 
   const load = useCallback(async () => {
     try {
@@ -22,6 +31,31 @@ export function RoomsPanel() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Left on another tab or device: drop it here too.
+  useEffect(() => {
+    if (!socket) return;
+    const onRemoved = ({ roomId, userId }: { roomId: string; userId: string }) => {
+      if (userId === myId) setRooms((list) => list && list.filter((r) => r.id !== roomId));
+    };
+    socket.on('member_removed', onRemoved);
+    return () => {
+      socket.off('member_removed', onRemoved);
+    };
+  }, [socket, myId]);
+
+  const leave = async (roomId: string) => {
+    setLeaving(true);
+    try {
+      await api<void>(`/rooms/${roomId}/membership`, { method: 'DELETE' });
+      setRooms((list) => list && list.filter((r) => r.id !== roomId));
+      setConfirming(null);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLeaving(false);
+    }
+  };
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
@@ -54,18 +88,66 @@ export function RoomsPanel() {
               key={room.id}
               data-testid="my-room"
               data-room-name={room.name}
-              className="flex items-center justify-between py-2 text-sm"
+              className="py-2 text-sm"
             >
-              <span>
-                <span className="font-medium text-slate-900">{room.name}</span>
-                <span className="ml-2 font-mono text-xs text-slate-500">{room.code}</span>
-                <span className="ml-2 text-xs text-slate-400">
-                  {room.memberCount} member{room.memberCount === 1 ? '' : 's'}
+              <div className="flex items-center justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="font-medium text-slate-900">{room.name}</span>
+                  <span className="ml-2 font-mono text-xs text-slate-500">{room.code}</span>
+                  <span className="ml-2 text-xs text-slate-400">
+                    {room.memberCount} member{room.memberCount === 1 ? '' : 's'}
+                  </span>
                 </span>
-              </span>
-              <Link to={`/rooms/${room.id}`} className="font-semibold text-indigo-700 underline">
-                Open
-              </Link>
+                <span className="flex shrink-0 items-center gap-3">
+                  <Link
+                    to={`/rooms/${room.id}`}
+                    className="font-semibold text-indigo-700 underline"
+                  >
+                    Open
+                  </Link>
+                  <button
+                    type="button"
+                    data-testid="leave-room-forever"
+                    onClick={() => setConfirming(room.id)}
+                    className="text-slate-500 underline hover:text-red-700"
+                  >
+                    Leave
+                  </button>
+                </span>
+              </div>
+              {confirming === room.id && (
+                <div
+                  role="alertdialog"
+                  aria-label={`Leave ${room.name}?`}
+                  data-testid="leave-room-confirm"
+                  className="mt-2 rounded-md border border-red-200 bg-red-50 p-3 text-slate-700"
+                >
+                  <p>
+                    Leave <strong>{room.name}</strong>? It disappears from your rooms and you stop
+                    seeing its members and tasks. Your study time stays in your history, and you can
+                    join again with the code{' '}
+                    <span className="font-mono font-semibold">{room.code}</span>.
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      type="button"
+                      data-testid="leave-room-confirm-yes"
+                      disabled={leaving}
+                      onClick={() => void leave(room.id)}
+                      className="rounded-md bg-red-600 px-3 py-1.5 font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                    >
+                      Leave room
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(null)}
+                      className="rounded-md px-3 py-1.5 text-slate-700 underline"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ul>

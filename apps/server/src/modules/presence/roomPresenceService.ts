@@ -91,12 +91,28 @@ export class RoomPresenceService {
     };
   }
 
-  /** leave_room: presence ends on all of the user's sockets. Membership is unchanged (D-2). */
+  /** leave_room: presence ends on all of the user's sockets. Membership is unchanged. */
   async leave(userId: string, roomId: string): Promise<void> {
     await this.deps.rooms.assertMember(roomId, userId);
     const wasPresent = this.deps.presence.isPresent(roomId, userId);
     this.deps.presence.leaveRoom(userId, roomId);
     if (wasPresent) this.startDisplayGrace(roomId, userId);
+  }
+
+  /**
+   * DELETE /rooms/:roomId/membership (D-8), run in the user's queue. Validates and commits
+   * first (NOT_FOUND / SESSION_IN_THIS_ROOM change nothing), then ends presence at once — no
+   * display grace, the member is gone — and tells the room and the user's other devices.
+   */
+  async leaveMembership(userId: string, roomId: string): Promise<void> {
+    const { rooms, sessions, presence, memberStatus, scheduler, events } = this.deps;
+    await sessions.refresh(userId); // deadlines are data: apply a due auto-save first
+    await rooms.removeMember(roomId, userId);
+    presence.leaveRoom(userId, roomId);
+    scheduler.cancel(graceKey(roomId, userId));
+    memberStatus.clearDisplayGrace(roomId, userId);
+    events.publish({ type: 'member_removed', roomId, userId });
+    await sessions.evaluateLiveness(userId);
   }
 
   /** A socket closed (tab closed, refresh, network loss). */

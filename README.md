@@ -129,7 +129,7 @@ Useful variables: `FC_RUNS=50000 npm test` (more property-test cases),
 | Notifications        | Browser notification and a short sound when a break ends (sound can be turned off in Settings); neither ever resumes the timer                                            |
 | Recording and stats  | Server-stamped segments (each with its timezone snapshot), breaks never counted; summary; TODAY Solo/Rooms/Total; per-day totals split at local midnight; history; streak |
 | Personal tasks       | Add, edit, complete, delete; live across your tabs                                                                                                                        |
-| Rooms                | Create (unique 6-character code), join by code or `/join/CODE` link, My Rooms, leave and rejoin; membership is permanent (D-2); at most 50 members (D-3)                  |
+| Rooms                | Create (unique 6-character code), join by code or `/join/CODE` link, My Rooms, leave a room for good from My Rooms and rejoin by code (D-8); at most 50 members (D-3)     |
 | Room screen          | Every member with 🟢 Studying / 🟡 On Break mm:ss / ⚪ Idle / ⚫ Offline (and "reconnecting"), your own timer, shared room tasks, Today in this room                      |
 | Room moves           | "Study with friends" on the solo timer, or joining a room while studying solo, moves the session into the room without resetting it (segment split)                       |
 | Auto-save            | Disconnect grace (2 min, solo vs room liveness per ARCHITECTURE §11.3) and idle timeout (30 min in Break Over), stamped at the deadline; "session saved" notice           |

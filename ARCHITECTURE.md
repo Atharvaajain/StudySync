@@ -67,7 +67,7 @@ shared timer.*
 | **Segment** | One continuous block of `STUDYING`. **The only source of study time.** |
 | **Break** | A 5/10/15/30-minute countdown taken from `STUDYING`. Never counted as study. |
 | **Room** | A permanent space with a name and a 6-character code. It has members and room tasks. **It has no timer.** |
-| **Membership** | The durable link between a user and a room. It powers *My Rooms* and access to the room. **Permanent in the MVP** (D-2). |
+| **Membership** | The durable link between a user and a room. It powers *My Rooms* and access to the room. It lasts until the member **leaves the room themselves** (D-8); nobody can remove someone else (D-2). |
 | **Presence** | Ephemeral "this user is on this room's screen right now", tracked from live sockets. |
 | **Liveness** | Whether the server can see the user for their session. **Solo session:** any live connection, on any page, tab or device. **Room session:** that room's screen open on at least one tab or device. Full comparison in §11.3. |
 | **Disconnect grace** | 2 minutes after liveness is lost. Return in time and nothing changes; otherwise the session auto-saves. |
@@ -209,12 +209,13 @@ Changing any of them requires a new explicit decision.
 |---|---|---|---|
 | D-0 | Architecture | **Approved overall**: transport split, derived phases, persisted deadlines, computed totals, per-user serialization, DB constraints, interpretations I-01…I-22. | Phase 0 may start after the explicit go. |
 | D-1 | Empty chair while `STUDYING` | **No "still studying?" prompt in the MVP.** The idle and disconnect rules stay exactly as specified: idle timeout only after 30 min in `BREAK_OVER`, and disconnect grace of 2 min. | Accepted MVP limitation: a connected but absent user keeps accruing time while `STUDYING` (E-32, T5). No activity tracking is built. |
-| D-2 | Room membership and management | **Membership is permanent in the MVP.** There is no leaving membership, no member removal, no code regeneration, no room rename and no room deletion. "Leave" only ends *presence* (I-02). | `room_members` rows are never deleted in the MVP. **Member removal** and **room-code regeneration** are future enhancements (§5.2). |
+| D-2 | Room membership and management | **Amended by D-8 (leaving).** No member removal, no code regeneration, no room rename and no room deletion. The room screen's "Exit room" button (formerly "Leave") only ends *presence* (I-02). | Only the member's own leave (D-8) deletes a `room_members` row. **Member removal** and **room-code regeneration** are future enhancements (§5.2). |
 | D-3 | Room size | **50 members per room** for the initial version. | `ROOM_MAX_MEMBERS = 50`. A join beyond it returns `ROOM_FULL` (E-25, CT-10). |
 | D-4 | Account management | **Password reset and account deletion are deferred to the pre-launch phase** (Phase 5). | Not built in Phases 0–4. Password reset needs an email provider, chosen in Phase 5 (§5.3). |
 | D-5 | Laptop closed during a break | Rules unchanged (follows D-1): disconnect grace also applies during breaks, so the session auto-saves after 2 min. | Informational hint on the break screen: "Keep StudySync open during your break — closing it saves your session after 2 minutes." |
 | D-6 | Timezone history | **Each study segment keeps the timezone snapshot taken when it started. Historical daily totals group each segment by its own snapshot.** | Binding rule for daily totals, Solo/Rooms split, history, charts and streak days (§14.6). "Today" uses the current timezone. |
 | D-7 | Liveness | Solo-session and room-session liveness are defined separately and documented side by side. | §11.3 comparison table, RT-4a / RT-4b / E2E-9 / E2E-18 tests. No rule change. |
+| D-8 | Leaving a room (2026-12-10, product owner; amends D-2) | **A member can leave a room for good** ("Leave" in the dashboard's Rooms list, after a confirmation). The room disappears from their My Rooms and they lose access to its members, tasks, statuses and history. **The room stays for everyone else; it is never deleted.** Their recorded study stays in their own history and in the room history. They can rejoin with the code. **Refused while their active session lives in that room** (`SESSION_IN_THIS_ROOM`: End Study first); a solo session or a session elsewhere doesn't matter. | `DELETE /rooms/:roomId/membership` (API_DESIGN §5) under the per-user advisory lock, then presence ends at once (no display grace) and `member_removed` goes to the room and the user's devices. Audit G now covers ACTIVE room sessions only (DATABASE_DESIGN §8). A room whose last member leaves stays, unused; its code still works. |
 
 ### 5.2 Future enhancements (post-MVP, not scheduled)
 
@@ -230,8 +231,8 @@ Changing any of them requires a new explicit decision.
 | **Password reset** | Needs an email provider (to be chosen). Planned `password_reset_tokens` table (hashed, single-use, short TTL). A successful reset revokes all refresh-token families. Uniform responses (no account enumeration). |
 | **Account deletion** | Must resolve `rooms.created_by` (FK `RESTRICT`) and authorship of room tasks in persistent rooms. Likely approach: end the active session first, then anonymize the user record rather than hard-delete. Designed in Phase 5. |
 
-**Not in the MVP and not scheduled:** the empty-chair prompt (D-1), room rename, removing a room
-from My Rooms, room deletion, password change.
+**Not in the MVP and not scheduled:** the empty-chair prompt (D-1), room rename, room deletion,
+password change. (Leaving a room, which removes it from My Rooms, was added by D-8.)
 
 ---
 
@@ -425,13 +426,13 @@ room never starts a timer, and ending a session never changes membership.**
 
 | Concept | Storage | Created by | Ends by | Used for |
 |---|---|---|---|---|
-| **Membership** | `room_members` (durable) | `POST /rooms` (creator) or `POST /rooms/join {code}` | **Never in the MVP** (D-2). Member removal is a future enhancement. | Access to the room, My Rooms |
+| **Membership** | `room_members` (durable) | `POST /rooms` (creator) or `POST /rooms/join {code}` | Only by the member: `DELETE /rooms/:roomId/membership` (D-8), not while their session lives there. Member removal is a future enhancement. | Access to the room, My Rooms |
 | **Presence** | In memory (`PresenceStore`) | Socket `join_room` | `leave_room`, socket disconnect, or entering another room | Member statuses, room-session liveness |
 | **Session** | `study_sessions` + segments + breaks (durable) | `start_study` | `end_study`, grace expiry, idle timeout | Study time |
 
 ### 11.1 Rooms are reusable
 
-A room is created once and never deleted (D-2). The same code works forever. Each day,
+A room is created once and never deleted (D-2, D-8). The same code works forever. Each day,
 members open it from My Rooms (ordered by `last_visited_at`), and any number of sessions over
 any number of days reference it through `study_sessions.room_id` and `study_segments.room_id`.
 
@@ -462,7 +463,7 @@ isLive(user) =
 |---|---|---|
 | **What keeps it alive** | At least one connected socket, on **any page** (dashboard, history, settings…), any tab, any device | At least one socket **present in room R** (room screen open, `join_room` done), any tab, any device |
 | Navigating to dashboard / history / settings | Still live | **Not live** unless another tab or device still shows room R → grace starts. A banner shows "Back to DSA Night Study — your session saves in 1:42" (E-09). |
-| Clicking **Leave** | n/a (no room) | Not live unless room R is open elsewhere → grace starts (I-02) |
+| Clicking **Exit room** (formerly "Leave") | n/a (no room) | Not live unless room R is open elsewhere → grace starts (I-02) |
 | Closing one of several tabs | Still live while any tab remains | Still live while any remaining tab or device shows room R (E-10) |
 | A second device (e.g. phone on the dashboard) | Keeps the session live | Keeps it live **only if** that device has room R open |
 | Page refresh, short Wi-Fi drop | Reconnects in seconds → nothing changes | Reconnects + automatic `join_room` → nothing changes |

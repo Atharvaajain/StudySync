@@ -71,6 +71,8 @@ export interface ServerToClientEvents {
   session_state: (payload: SessionStatePayload) => void;
   member_joined: (payload: { roomId: string; member: MemberStatusDto }) => void;
   member_left: (payload: { roomId: string; userId: string }) => void;
+  /** The member left the room for good (D-8): drop them from the member list. */
+  member_removed: (payload: { roomId: string; userId: string }) => void;
   status_changed: (payload: { roomId: string; member: MemberStatusDto }) => void;
   room_task_updated: (payload: RoomTaskUpdatedPayload) => void;
   personal_task_updated: (payload: PersonalTaskUpdatedPayload) => void;

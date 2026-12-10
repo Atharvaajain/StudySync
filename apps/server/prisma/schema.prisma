@@ -131,7 +131,7 @@ model Room {
   @@map("rooms")
 }
 
-// D-2: membership is permanent in the MVP: rows are never deleted.
+// D-8: a row is deleted only when the member leaves the room themselves (never by others, D-2).
 model RoomMember {
   roomId        String    @map("room_id") @db.Uuid
   userId        String    @map("user_id") @db.Uuid

@@ -13,6 +13,7 @@ import type { KeyedQueue } from '../../lib/keyedQueue';
 import { toIso } from '../../lib/time';
 import { parseOrThrow } from '../../lib/validate';
 import type { MemberStatusService } from '../presence/memberStatusService';
+import type { RoomPresenceService } from '../presence/roomPresenceService';
 import type { SessionService } from '../sessions/sessionService';
 import type { TaskService } from '../tasks/taskService';
 import type { RoomService } from './roomService';
@@ -25,11 +26,12 @@ export function roomsRoutes(deps: {
   sessions: SessionService;
   tasks: TaskService;
   memberStatus: MemberStatusService;
+  roomPresence: RoomPresenceService;
   queue: KeyedQueue;
   clock: Clock;
   limits: HttpRateLimits;
 }): Router {
-  const { rooms, sessions, tasks, memberStatus, queue, clock, limits } = deps;
+  const { rooms, sessions, tasks, memberStatus, roomPresence, queue, clock, limits } = deps;
   const router = Router();
 
   /** I-06: a session that lives in another room blocks creating or joining (no side effects). */
@@ -102,6 +104,17 @@ export function roomsRoutes(deps: {
     const roomId = await memberRoom(userIdOf(res), req.params.roomId);
     const { from, to } = parseOrThrow(roomHistoryQuerySchema, req.query);
     res.json(await rooms.history(roomId, from, to));
+  });
+
+  /**
+   * Leave the room for good (D-8): the room leaves My Rooms; it, its tasks and all recorded
+   * study stay. SESSION_IN_THIS_ROOM while the caller's session lives here. Rejoin by code.
+   */
+  router.delete('/:roomId/membership', async (req, res) => {
+    const userId = userIdOf(res);
+    const roomId = roomIdOf(req.params.roomId);
+    await queue.run(userId, () => roomPresence.leaveMembership(userId, roomId));
+    res.status(204).end();
   });
 
   return router;

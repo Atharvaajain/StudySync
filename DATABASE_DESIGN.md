@@ -33,7 +33,7 @@
 | Timer rules enforced by the database | One ACTIVE session per user, studying-XOR-break, legal break durations, no resume before the countdown ends, idle bound, no overlapping intervals, no system-initiated resume. |
 | UTC storage, local-day grouping (R12, R13) | `timestamptz(3)` everywhere, DB/session timezone UTC. Local days computed in SQL from per-segment timezone snapshots (validated on DST edge cases). |
 | Restart-safe auto-save (R9, R10) | All deadlines derive from persisted columns (`break_ends_at`, `disconnected_at`, `last_seen_at`). |
-| Membership ≠ session (R16) | `room_members` and `study_sessions` are independent tables with independent lifecycles. Membership rows are never deleted in the MVP (D-2). |
+| Membership ≠ session (R16) | `room_members` and `study_sessions` are independent tables with independent lifecycles. A membership row is deleted only when the member leaves the room themselves (D-8). |
 | Stable history across timezone changes (D-6) | `study_segments.timezone` is a snapshot taken when the segment starts and is never updated. Every historical query groups by it. |
 
 ---
@@ -47,7 +47,7 @@ The spec's schema is kept. **Additions** are listed with the requirement that ne
 | `users` | id, name, email, password_hash, timezone, created_at | `updated_at` | Timezone and name are editable (F-34) |
 | `refresh_tokens` | — | whole table | JWT sessions that survive page refresh securely (I-22). Rotation + reuse detection. |
 | `rooms` | id, name, code (unique), created_by, created_at | `updated_at`, code format CHECK | F-13 (no O/0/I/1). The code never changes in the MVP; regeneration later is a plain `UPDATE` (§13). |
-| `room_members` | room_id, user_id, joined_at, unique together | `last_visited_at` | My Rooms ordering, one-click rejoin (F-19). Rows are never deleted in the MVP (D-2). |
+| `room_members` | room_id, user_id, joined_at, unique together | `last_visited_at` | My Rooms ordering, one-click rejoin (F-19). Deleted only when the member leaves (D-8); rejoining by code inserts a new row. |
 | `tasks` | id, user_id, room_id (NULL = personal), title, description, status, due_date, created_at, completed_at | `completed_by_id`, `version`, `updated_at`, `deleted_at` | "Completed during session" for room tasks (I-13); edit conflicts (E-21); keep attached-task title in summaries (E-22) |
 | `study_sessions` | id, user_id, room_id, task_id, started_at, ended_at, status (ACTIVE/ENDED), break_ends_at | `end_reason`, `current_segment_started_at`, `last_seen_at`, `disconnected_at`, `summary_seen_at`, `version`, `created_at`, `updated_at` | Auto-save reason and toast (F-40); DB-enforced studying-XOR-break; disconnect grace and crash detection that survive restarts (R9); push ordering |
 | `study_segments` | id, session_id, started_at, ended_at (NULL = studying) | `user_id`, `room_id`, `timezone`, `end_reason`, `created_at` | Per-user no-overlap constraint; Solo/Rooms split when a solo session moves into a room (F-12, F-38); stable local-day grouping (I-10); audit |
@@ -81,7 +81,7 @@ erDiagram
 **How the pieces relate:**
 
 - **User ↔ Room is many-to-many through `room_members`.** Membership is durable and
-  **permanent in the MVP** (D-2): it is what *My Rooms* lists and what grants access. It is **not** presence (in memory) and **not** a
+  lasts until the member **leaves the room themselves** (D-8): it is what *My Rooms* lists and what grants access. It is **not** presence (in memory) and **not** a
   session.
 - **User → Study session is one-to-many**, with **at most one `ACTIVE`** (partial unique
   index). Past sessions stay `ENDED` forever as history.
@@ -239,7 +239,7 @@ model Room {
   @@map("rooms")
 }
 
-// D-2: membership is permanent in the MVP: rows are never deleted.
+// D-8: a row is deleted only when the member leaves the room themselves (never by others, D-2).
 model RoomMember {
   roomId        String    @map("room_id") @db.Uuid
   userId        String    @map("user_id") @db.Uuid
@@ -769,9 +769,10 @@ SELECT b.id FROM study_breaks b
 WHERE b.close_reason = 'RESUMED'
   AND NOT EXISTS (SELECT 1 FROM study_segments g WHERE g.session_id = b.session_id AND g.started_at = b.closed_at);
 
--- G. A room session's user is a member of that room (R16 consistency)
+-- G. An ACTIVE room session's user is a member of that room (R16 consistency). Ended sessions
+--    are excluded: a member may leave a room after their session there ends (D-8).
 SELECT ss.id FROM study_sessions ss
-WHERE ss.room_id IS NOT NULL
+WHERE ss.room_id IS NOT NULL AND ss.status = 'ACTIVE'
   AND NOT EXISTS (SELECT 1 FROM room_members m WHERE m.room_id = ss.room_id AND m.user_id = ss.user_id);
 
 -- H. R2: rooms have no timer columns (schema guard)
@@ -792,7 +793,7 @@ WHERE table_name = 'rooms' AND column_name ~ '(timer|break|segment|started|ends_
 | One active session ever | `study_sessions_one_active_per_user` |
 | Session lives in one room; solo moves into room | `study_sessions.room_id` + per-segment `room_id` (ROOM_MOVE split) |
 | Reusable rooms, My Rooms, code | `rooms`, `room_members.last_visited_at`, `rooms.code` unique + format |
-| Permanent membership (D-2) | No delete path for `room_members` in the MVP |
+| Membership ends only by leaving (D-2, D-8) | The only delete path for `room_members` is the member's own leave, refused while their ACTIVE session lives in that room (checked under the per-user lock). Their ended sessions and segments keep `room_id`, so history is unaffected (audit G covers ACTIVE sessions only). |
 | 50-member limit (D-3) | Count of `room_members` under a room row lock at join time |
 | Solo vs room liveness (D-7) | `last_seen_at`, `disconnected_at` + lease refresh (6.8) |
 | Timezone history (D-6) | `study_segments.timezone` snapshot used by 6.1–6.3, 6.11, 6.12 |

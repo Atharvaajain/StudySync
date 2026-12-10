@@ -1,6 +1,6 @@
 /**
  * INT-ROOMS (TESTING_STRATEGY §5): create, codes, join by code, My Rooms, member reads,
- * D-2 (membership permanent), D-3 (50 members), CT-10 (last free slot), CT-11 (code collisions),
+ * D-8 (leave a room for good, rejoin by code), D-3 (50 members), CT-10 (last free slot), CT-11 (code collisions),
  * SEC-1/SEC-2 room reads for non-members, SEC-6 join rate limit.
  */
 import { randomUUID } from 'node:crypto';
@@ -12,7 +12,7 @@ import {
   type RoomHistoryDto,
 } from '@studysync/shared';
 import { audit, createUser, testDb } from '../helpers/db';
-import { MIN, ROOM_ID, startHarness, type Harness } from '../helpers/harness';
+import { MIN, ROOM, ROOM_ID, startHarness, twoInRoom, type Harness } from '../helpers/harness';
 import { api, bearer } from '../helpers/http';
 
 let h: Harness;
@@ -129,7 +129,7 @@ describe('INT-ROOMS create and join', () => {
 });
 
 describe('INT-ROOMS reads, My Rooms, membership', () => {
-  it('My Rooms: most recently visited first; membership is permanent (D-2)', async () => {
+  it('My Rooms: most recently visited first; leave_room ends presence only', async () => {
     const a = await h.connect('Atharva', { member: false });
     const token = h.tokenFor(a.userId);
     const r1 = await createRoom(token, 'First');
@@ -275,5 +275,95 @@ describe('INT-ROOMS room history (F-48, §6.13)', () => {
       expect([query, (await history(token, query)).status]).toEqual([query, 400]);
     }
     expect((await history(token, '?from=2025-11-02&to=2026-11-02')).status).toBe(200); // 366 days
+  });
+});
+
+describe('INT-ROOMS leave a room for good (D-8)', () => {
+  const leave = (token: string, roomId: string) =>
+    api(h)
+      .delete(`/api/v1/rooms/${roomId}/membership`)
+      .set(...bearer(token));
+  const myRoomIds = async (token: string): Promise<string[]> =>
+    (
+      (
+        await api(h)
+          .get('/api/v1/rooms')
+          .set(...bearer(token))
+      ).body.items as MyRoomDto[]
+    ).map((r) => r.id);
+
+  it('removes only my membership; the room, its members and pushes go on; rejoin by code', async () => {
+    const [a, b] = await twoInRoom(h);
+    const tokenA = h.tokenFor(a.userId);
+    const tokenB = h.tokenFor(b.userId);
+    const markA = a.mark();
+    const markB = b.mark();
+
+    expect((await leave(tokenA, ROOM_ID)).status).toBe(204);
+    // Everyone in the room and my own devices hear it at once (no display grace).
+    await b.waitFor('member_removed', (p) => p.userId === a.userId, markB);
+    await a.waitFor('member_removed', (p) => p.roomId === ROOM_ID, markA);
+    expect(await myRoomIds(tokenA)).not.toContain(ROOM_ID);
+    expect(await myRoomIds(tokenB)).toContain(ROOM_ID);
+    const members = (
+      await api(h)
+        .get(`/api/v1/rooms/${ROOM_ID}/members`)
+        .set(...bearer(tokenB))
+    ).body.members as { user: { id: string } }[];
+    expect(members.map((m) => m.user.id)).toEqual([b.userId]);
+    for (const path of ['', '/members', '/tasks', '/today']) {
+      const res = await api(h)
+        .get(`/api/v1/rooms/${ROOM_ID}${path}`)
+        .set(...bearer(tokenA));
+      expect([path, res.status]).toEqual([path, 404]);
+    }
+    expect(await a.call('join_room', { roomId: ROOM_ID })).toMatchObject({
+      ok: false,
+      error: { code: 'NOT_FOUND' },
+    });
+    // My sockets left the room channel: no more room pushes reach me.
+    const afterLeave = a.mark();
+    b.ok(await b.call('task_add', { id: randomUUID(), roomId: ROOM_ID, title: 'After' }));
+    await b.waitFor('room_task_updated', (p) => p.task?.title === 'After', markB);
+    await a.sync();
+    expect(a.since(afterLeave, 'room_task_updated')).toEqual([]);
+    // Leaving twice, or a room I never joined: 404 (no existence leak). Bad ids too.
+    expect((await leave(tokenA, ROOM_ID)).status).toBe(404);
+    expect((await leave(tokenA, randomUUID())).status).toBe(404);
+    expect((await leave(tokenA, 'not-a-uuid')).status).toBe(404);
+    expect(await testDb().room.count({ where: { id: ROOM_ID } })).toBe(1);
+
+    // Rejoin with the code: a member again, visible to the room again.
+    expect((await join(tokenA, ROOM.code)).body).toMatchObject({ id: ROOM_ID, memberCount: 2 });
+    await a.join(ROOM_ID);
+    await b.waitFor('member_joined', (p) => p.member.user.id === a.userId, markB);
+    expect(await myRoomIds(tokenA)).toContain(ROOM_ID);
+  });
+
+  it('SESSION_IN_THIS_ROOM while my session lives here (any phase); solo or other rooms are fine', async () => {
+    const [a, b] = await twoInRoom(h);
+    const tokenA = h.tokenFor(a.userId);
+    const markB = b.mark();
+    const session = await a.start(ROOM_ID);
+    for (const step of ['STUDYING', 'ON_BREAK', 'BREAK_OVER'] as const) {
+      if (step === 'ON_BREAK') await a.takeBreak(session.id, 5);
+      if (step === 'BREAK_OVER') h.advance(5 * MIN);
+      const res = await leave(tokenA, ROOM_ID);
+      expect([step, res.status, res.body.error?.code]).toEqual([step, 409, 'SESSION_IN_THIS_ROOM']);
+    }
+    // Nothing changed: still a member, still present, the session untouched.
+    await b.sync();
+    expect(b.since(markB, 'member_removed')).toEqual([]);
+    expect(b.statusOf(a.userId)?.status).not.toBe('OFFLINE');
+    expect((await a.sync()).session?.id).toBe(session.id);
+    await a.end(session.id);
+    expect((await leave(tokenA, ROOM_ID)).status).toBe(204);
+    expect((await a.sync()).session).toBeNull();
+
+    // A solo session is not in the room: leaving a room doesn't touch it.
+    const c = await h.connect('Chen');
+    const solo = await c.start(null);
+    expect((await leave(h.tokenFor(c.userId), ROOM_ID)).status).toBe(204);
+    expect((await c.sync()).session?.id).toBe(solo.id);
   });
 });

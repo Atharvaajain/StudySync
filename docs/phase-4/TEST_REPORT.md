@@ -5,11 +5,12 @@
 | Branch      | `claude/exciting-brahmagupta-2cyxve` (from `main`, `1cfbb06`) — **not merged into `main`**        |
 | Date        | 2026-12-10                                                                                        |
 | Environment | Claude Code cloud container · Node 22 · PostgreSQL 16 · Chromium (Playwright 1.63.0)              |
-| Verdict     | **All automated checks pass** (309 Vitest + 28 E2E). **Not deployed; not launch-ready** (D-4).    |
+| Verdict     | **All automated checks pass** (311 Vitest + 29 E2E). **Not deployed; not launch-ready** (D-4).    |
 
 The product owner asked to refine the project for a public event. The work stays inside the
 approved scope (DEVELOPMENT_ROADMAP §11): the remaining Phase 4 items that were still open, demo
-data, and visual polish. No new product rule, endpoint outside API_DESIGN, or schema change.
+data, and visual polish, plus one product change the owner decided on 2026-12-10: **leaving a room
+(D-8, amends D-2)**. No schema change.
 
 ---
 
@@ -21,6 +22,7 @@ data, and visual polish. No new product rule, endpoint outside API_DESIGN, or sc
 | Break-end sound | 4.3 | A short chime once per break, only within a minute of the break ending; on/off in Settings (stored in the browser). Like the notification, it never resumes the timer. |
 | Daily chart | Phase 3 charts | History's daily list became a stacked Solo / Rooms column chart for 7 / 30 / 90 days, with the 25-minute streak line and a table view. |
 | Demo data | DATABASE_DESIGN §11 | `npm run db:seed`: 5 users in 4 timezones, 2 rooms, tasks, 70 days of sessions created through the session service. Refuses production; never overwrites. |
+| **Leave a room (D-8)** | New decision, ARCHITECTURE §5 | "Leave" in the dashboard's Rooms list, with a confirmation. Removes only the caller's membership; the room, its tasks and all recorded study stay; rejoin by code. Refused while the caller's session lives in that room (`SESSION_IN_THIS_ROOM`). Other members see the change live (`member_removed`). The room screen's presence-only button is now called "Exit room". Audit G now checks ACTIVE room sessions only, since ended sessions may belong to a former member. |
 | Visual polish | 4.5 | Brand mark and favicon, feature list on login/register, readable session list (day, time range, Solo / room badge), chart label fix. |
 
 ---
@@ -29,11 +31,11 @@ data, and visual polish. No new product rule, endpoint outside API_DESIGN, or sc
 
 | Suite | Tests | Result |
 |---|---:|---|
-| Unit: timer core, shared contract, web (incl. **break sound, session label — new**), server | 204 | ✅ |
-| PostgreSQL integration (incl. **room history: totals, D-6 split, empty range, validation, 404 for non-members — new**) | 54 | ✅ |
+| Unit: timer core, shared contract (incl. `member_removed` in the event list), web (incl. **break sound, session label — new**), server | 204 | ✅ |
+| PostgreSQL integration (incl. **room history** and **leaving a room: live push, no more room pushes, 404s, refusal in every phase while studying there, solo untouched, rejoin — new**) | 56 | ✅ |
 | Realtime (real server + sockets) | 51 | ✅ |
-| **Total Vitest** | **309** | ✅ **309 / 309** |
-| E2E Playwright: Phases 0–3 + readiness, incl. **room history (new)** | 28 | ✅ **28 / 28** |
+| **Total Vitest** | **311** | ✅ **311 / 311** |
+| E2E Playwright: Phases 0–3 + readiness, incl. **room history** and **leaving a room (new)** | 29 | ✅ **29 / 29** |
 | Invariant audit (DATABASE_DESIGN §8) on the seeded dev database | 8 queries | ✅ no violations |
 | Typecheck · ESLint · Prettier | — | ✅ clean |
 

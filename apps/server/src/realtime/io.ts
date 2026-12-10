@@ -390,6 +390,14 @@ function subscribeEmitter(io: StudySyncIo, deps: RealtimeDeps): void {
         io.to(roomChannel(event.roomId)).emit('status_changed', { roomId: event.roomId, member });
         return;
       }
+      case 'member_removed':
+        // The room drops the member; the user's other devices drop the room (D-8).
+        io.to([roomChannel(event.roomId), userChannel(event.userId)]).emit('member_removed', {
+          roomId: event.roomId,
+          userId: event.userId,
+        });
+        io.in(userChannel(event.userId)).socketsLeave(roomChannel(event.roomId));
+        return;
       case 'room_task_changed':
         io.to(roomChannel(event.roomId)).emit('room_task_updated', {
           roomId: event.roomId,

@@ -20,6 +20,7 @@ import { authRoutes } from '../modules/auth/auth.routes';
 import type { AuthService } from '../modules/auth/authService';
 import type { TokenService } from '../modules/auth/tokens';
 import type { MemberStatusService } from '../modules/presence/memberStatusService';
+import type { RoomPresenceService } from '../modules/presence/roomPresenceService';
 import { roomsRoutes } from '../modules/rooms/rooms.routes';
 import type { RoomService } from '../modules/rooms/roomService';
 import type { Maintenance } from '../modules/sessions/maintenance';
@@ -48,6 +49,7 @@ export interface HttpAppDeps {
   stats: StatsService;
   rooms: RoomService;
   memberStatus: MemberStatusService;
+  roomPresence: RoomPresenceService;
   maintenance: Maintenance;
   rateLimits: HttpRateLimits;
 }
@@ -144,6 +146,7 @@ export function createHttpApp(deps: HttpAppDeps): express.Express {
       sessions: deps.sessions,
       tasks: deps.tasks,
       memberStatus: deps.memberStatus,
+      roomPresence: deps.roomPresence,
       queue: deps.queue,
       clock,
       limits: deps.rateLimits,

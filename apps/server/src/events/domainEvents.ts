@@ -10,6 +10,7 @@ export type DomainEvent =
   | { type: 'member_status_changed'; roomId: string; userId: string }
   | { type: 'member_joined'; roomId: string; userId: string }
   | { type: 'member_left'; roomId: string; userId: string }
+  | { type: 'member_removed'; roomId: string; userId: string }
   | {
       type: 'personal_task_changed';
       userId: string;

@@ -116,8 +116,9 @@ function Room({ roomId }: { roomId: string }) {
             data-testid="leave-room"
             onClick={() => void leave()}
             className="text-sm text-slate-600 underline"
+            title="Close the room screen. You stay a member."
           >
-            Leave
+            Exit room
           </button>
         )}
       </header>
@@ -129,7 +130,26 @@ function Room({ roomId }: { roomId: string }) {
       <ErrorNote message={state.error} onDismiss={dismissError} />
       <ErrorNote message={timer.error} onDismiss={timer.clearError} />
 
-      {!state.inRoom && !state.room && state.error ? (
+      {state.removed ? (
+        <section
+          className="rounded-lg bg-white p-6 text-center shadow-sm"
+          data-testid="room-removed"
+        >
+          <p className="text-slate-700">
+            You left {state.room?.name ?? 'this room'}. Your study time stays in your history.
+            {state.room && (
+              <>
+                {' '}
+                To come back, join again with the code{' '}
+                <span className="font-mono font-semibold">{state.room.code}</span>.
+              </>
+            )}
+          </p>
+          <Link to="/" className="mt-3 inline-block text-indigo-700 underline">
+            Back to the dashboard
+          </Link>
+        </section>
+      ) : !state.inRoom && !state.room && state.error ? (
         <section
           className="rounded-lg bg-white p-6 text-center shadow-sm"
           data-testid="room-unavailable"

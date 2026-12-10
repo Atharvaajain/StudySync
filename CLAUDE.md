@@ -75,7 +75,8 @@ stop and ask.
 8. **Idle timeout = 30 minutes in `BREAK_OVER`** → the session ends and saves. There is no other
    idle or "still studying?" rule in the MVP (D-1).
 9. **Rooms are reusable.** Membership ≠ presence ≠ session (three separate concepts).
-   **Membership is permanent in the MVP** (D-2). Max **50 members** per room (D-3).
+   **Membership ends only when the member leaves the room themselves** (D-8; never while their
+   session lives there, never by others, rooms are never deleted). Max **50 members** per room (D-3).
 10. **Room tasks sync in real time.** Only room members can touch them.
 11. **Server is the source of truth.** Clients never send timestamps or durations.
 12. **All timestamps stored in UTC.** **Daily totals use the user's timezone** (split at local midnights).
@@ -90,7 +91,7 @@ never env-configurable.
 
 **Not building:** video, voice, chat, file or screen sharing, AI, notes, music, calendar,
 friends, public communities, leaderboards. **Not in the MVP:** the empty-chair prompt (D-1);
-leaving membership, room rename, room deletion and password change; member removal and
+room rename, room deletion and password change; member removal and
 room-code regeneration (future enhancements, D-2). **Pre-launch (Phase 5) only:** password
 reset and account deletion (D-4).
 
@@ -100,12 +101,13 @@ reset and account deletion (D-4).
 |---|---|
 | D-0 | Architecture v1.1 approved, including interpretations I-01…I-22 |
 | D-1 | No empty-chair prompt in the MVP; idle and disconnect rules unchanged |
-| D-2 | Membership permanent; member removal and code regeneration are future enhancements |
+| D-2 | No member removal or code regeneration (future enhancements); amended by D-8 |
 | D-3 | 50 members per room |
 | D-4 | Password reset and account deletion deferred to pre-launch (Phase 5) |
 | D-5 | Rules unchanged during breaks; break screen shows a "keep StudySync open" hint |
 | D-6 | Timezone snapshot per segment; historical totals use it |
 | D-7 | Solo vs room liveness documented and tested separately |
+| D-8 | A member can leave a room for good (not while their session lives there); the room stays; rejoin by code |
 
 ## Document map
 
