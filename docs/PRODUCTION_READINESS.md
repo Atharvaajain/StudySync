@@ -45,11 +45,11 @@
 |---|---|---|
 | Password reset (D-4) | Roadmap 5.1 — required before release | **Missing — critical** |
 | Account deletion (D-4) | Roadmap 5.2 — required before release | **Missing — critical** |
-| Room history page (`GET /rooms/:id/history`) | F-41/F-48, roadmap 4.2 | Missing (not critical for core use) |
-| Sound with the break-end notification | F-48, roadmap 4.3 | Missing (the notification itself works) |
-| Daily chart with 7/30/90-day ranges | Roadmap 3.3 | Partial: last-14-days bars, weekly/monthly charts, heatmap |
+| Room history page (`GET /rooms/:id/history`) | F-41/F-48, roadmap 4.2 | ✅ Done (2026-12-10) |
+| Sound with the break-end notification | F-48, roadmap 4.3 | ✅ Done (2026-12-10): a short chime, on/off in Settings |
+| Daily chart with 7/30/90-day ranges | Roadmap 3.3 | ✅ Done (2026-12-10) |
 
-These were **not** built here because this stage excluded new features. Each needs your decision.
+The first two remain open (launch blockers). The last three were built on 2026-12-10 at the product owner's request.
 
 ## 4. Remaining blockers
 

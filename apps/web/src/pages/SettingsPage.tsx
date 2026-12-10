@@ -3,6 +3,7 @@ import { canonicalTimeZone, type UserDto } from '@studysync/shared';
 import { useAuth } from '../auth/AuthContext';
 import { Card, ErrorNote, inputClass, primaryButton } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
+import { breakSoundEnabled, setBreakSoundEnabled } from '../lib/breakSound';
 
 function timezones(current: string): string[] {
   const intl = Intl as unknown as { supportedValuesOf?: (key: string) => string[] };
@@ -37,6 +38,8 @@ export function SettingsPage() {
       setError(errorMessage(err));
     }
   };
+
+  const [soundOn, setSoundOn] = useState(breakSoundEnabled);
 
   return (
     <div className="space-y-4">
@@ -83,6 +86,23 @@ export function SettingsPage() {
             Save
           </button>
         </form>
+      </Card>
+      <Card title="Breaks">
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            data-testid="break-sound-toggle"
+            checked={soundOn}
+            onChange={(e) => {
+              setSoundOn(e.target.checked);
+              setBreakSoundEnabled(e.target.checked);
+            }}
+          />
+          Play a short sound when a break ends
+        </label>
+        <p className="mt-1 text-xs text-slate-500">
+          On this browser only. The sound never resumes your timer — you always press Resume.
+        </p>
       </Card>
     </div>
   );

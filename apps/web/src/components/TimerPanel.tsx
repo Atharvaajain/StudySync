@@ -10,6 +10,7 @@ import {
   type SessionDto,
 } from '@studysync/shared';
 import { requestBreakNotifications } from '../lib/breakNotification';
+import { unlockBreakSound } from '../lib/breakSound';
 import { BreakPicker } from './BreakPicker';
 
 interface Props {
@@ -176,6 +177,7 @@ export function TimerPanel({
           onPick={(minutes) => {
             setPicking(false);
             requestBreakNotifications(); // user gesture: the only moment a prompt is allowed
+            unlockBreakSound(); // ...and the only moment audio may be unlocked
             onBreak(minutes);
           }}
         />

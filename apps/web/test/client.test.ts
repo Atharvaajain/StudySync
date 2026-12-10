@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionDto, TaskDto } from '@studysync/shared';
 import { shouldNotifyBreakOver } from '../src/lib/breakNotification';
+import { CHIME_WINDOW_MS, shouldChimeBreakOver } from '../src/lib/breakSound';
 import { safeNext } from '../src/lib/safeNext';
 import { acceptSession } from '../src/realtime/sessionGuard';
 import { sortTasks } from '../src/realtime/useTasks';
@@ -94,5 +95,19 @@ describe('safeNext (no open redirect after login)', () => {
     ]) {
       expect(safeNext(bad)).toBe('/');
     }
+  });
+});
+
+describe('break-end sound (roadmap 4.3)', () => {
+  const base = { endsAtMs: 1_000_000, nowMs: 1_000_000, enabled: true, alreadyChimed: false };
+  it('chimes once, at the end of the break, only when enabled and not long after', () => {
+    expect(shouldChimeBreakOver(base)).toBe(true);
+    expect(shouldChimeBreakOver({ ...base, nowMs: base.endsAtMs - 1 })).toBe(false);
+    expect(shouldChimeBreakOver({ ...base, alreadyChimed: true })).toBe(false);
+    expect(shouldChimeBreakOver({ ...base, enabled: false })).toBe(false);
+    expect(shouldChimeBreakOver({ ...base, nowMs: base.endsAtMs + CHIME_WINDOW_MS })).toBe(true);
+    expect(shouldChimeBreakOver({ ...base, nowMs: base.endsAtMs + CHIME_WINDOW_MS + 1 })).toBe(
+      false,
+    );
   });
 });

@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { formatCountdown, formatDuration } from '@studysync/shared';
 import { useEffect, useState } from 'react';
 import { maybeNotifyBreakOver } from '../lib/breakNotification';
+import { maybeChimeBreakOver } from '../lib/breakSound';
 import { serverClock } from '../lib/serverClock';
 import { useNow } from '../lib/useNow';
 import { useAuth } from '../auth/AuthContext';
@@ -35,6 +36,7 @@ export function AppShell() {
   // session push (confirmed by the server's BREAK_OVER). Display only; never resumes (R5).
   useEffect(() => {
     maybeNotifyBreakOver(session, serverClock.now());
+    maybeChimeBreakOver(session, serverClock.now());
   }, [session, now]);
   const location = useLocation();
   const roomPath = session?.roomId ? `/rooms/${session.roomId}` : null;
