@@ -9,7 +9,7 @@ Phase 0 (spike), Phase 1 (solo core), Phase 2 (rooms) and the MVP finalization
 (charts, heatmap, break notification, UX pass, security review, production config, deployment
 preparation), merged into `main` on 2026-11-28 at the product owner's request; the phase branches
 were removed (one branch). Showcase refinement (room history, break-end sound, 7/30/90-day daily
-chart, demo seed, visual polish; `docs/phase-4/TEST_REPORT.md`) is on
+chart, demo seed, visual polish, dashboard and room redesign; `docs/phase-4/TEST_REPORT.md`) is on
 `claude/exciting-brahmagupta-2cyxve`, awaiting the product owner's approval to merge. **Not deployed; not launch-ready** until password
 reset and account deletion (D-4) exist. Do not start new work until the product owner
 asks for it. Reports: `docs/phase-<n>/TEST_REPORT.md`; deployment:

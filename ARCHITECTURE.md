@@ -938,7 +938,8 @@ When a room session is active and the user is not on its room screen, a global b
 ### 16.3 Room screen (F-22)
 
 Header (name, code with copy and share-link buttons) · **Members** (all members with 🟢/🟡/⚪/⚫,
-the 🟡 countdown rendered locally from `breakEndsAt`) · **Room tasks** (add, check off, edit,
+the 🟡 countdown rendered locally from `breakEndsAt`; shown as one seat card per member with a
+status ring, each member's own status only) · **Room tasks** (add, check off, edit,
 delete) · **Your timer** (your own session only) · **Today in this room**.
 There is **no room timer component** (R2).
 

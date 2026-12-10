@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { displayPhase, uuidSchema } from '@studysync/shared';
+import { ROOM_MAX_MEMBERS, displayPhase, uuidSchema } from '@studysync/shared';
 import { MembersList } from '../components/MembersList';
 import { TaskList } from '../components/TaskList';
 import { TodayInRoom } from '../components/TodayInRoom';
 import { SessionSummary } from '../components/SessionSummary';
 import { TimerPanel } from '../components/TimerPanel';
-import { ErrorNote, Loading } from '../components/ui';
+import { todayGoal } from '../components/StatsCards';
+import { Avatar, ErrorNote, Loading, cardClass, ghostButton } from '../components/ui';
 import { useAuth } from '../auth/AuthContext';
 import { useNow } from '../lib/useNow';
+import { useMyStats } from '../realtime/useMyStats';
 import { useStudyRoom } from '../realtime/useStudyRoom';
+import { memberTodayMs, useTodayInRoom } from '../realtime/useTodayInRoom';
 import { useTasks } from '../realtime/useTasks';
 import { useTimer } from '../realtime/useTimer';
 import type { SessionSummaryDto } from '@studysync/shared';
@@ -46,6 +49,11 @@ function Room({ roomId }: { roomId: string }) {
       () => setCopied(null),
     );
   };
+  const copyInvite = () => {
+    if (state.room) copy(`${window.location.origin}/join/${state.room.code}`, 'invite link');
+  };
+  const myStats = useMyStats();
+  const roomToday = useTodayInRoom(roomId);
   const [summary, setSummary] = useState<SessionSummaryDto | null>(null);
   const members = useMemo(() => Object.values(state.members), [state.members]);
   const session = timer.session;
@@ -63,64 +71,86 @@ function Room({ roomId }: { roomId: string }) {
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900" data-testid="room-name">
-            {state.room?.name ?? 'Room'}
-          </h1>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-            <span>
-              Code:{' '}
-              <span className="font-mono font-semibold tracking-wider" data-testid="room-code">
-                {state.room?.code ?? '—'}
-              </span>
-            </span>
-            {state.room && (
-              <>
-                <button
-                  type="button"
-                  className="text-indigo-700 underline"
-                  onClick={() => copy(state.room!.code, 'code')}
-                >
-                  Copy code
-                </button>
-                <button
-                  type="button"
-                  className="text-indigo-700 underline"
-                  onClick={() => copy(`${window.location.origin}/join/${state.room!.code}`, 'link')}
-                >
-                  Copy invite link
-                </button>
-                <Link
-                  to={`/rooms/${state.room.id}/history`}
-                  data-testid="room-history-link"
-                  className="text-indigo-700 underline"
-                  // Studying here: open it in a new tab, so this room's screen stays open (R9).
-                  {...(timer.session?.roomId === state.room.id
-                    ? { target: '_blank', rel: 'noopener' }
-                    : {})}
-                >
-                  Room history
-                </Link>
-                {copied && <span className="text-emerald-700">Copied {copied}.</span>}
-              </>
-            )}
-            <span>
-              · You are <strong className="text-slate-700">{user?.name}</strong>
-            </span>
-          </p>
-        </div>
-        {state.inRoom && (
-          <button
-            type="button"
-            data-testid="leave-room"
-            onClick={() => void leave()}
-            className="text-sm text-slate-600 underline"
-            title="Close the room screen. You stay a member."
+      <header className={cardClass}>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold break-words text-slate-900" data-testid="room-name">
+              {state.room?.name ?? 'Room'}
+            </h1>
+            <p className="text-sm text-slate-500">
+              {members.length > 0 &&
+                `${members.length} member${members.length === 1 ? '' : 's'} · `}
+              everyone keeps their own timer
+            </p>
+          </div>
+          <span
+            className="rounded-lg bg-indigo-50 px-3 py-1.5 font-mono text-lg font-bold tracking-[0.2em] text-indigo-700"
+            data-testid="room-code"
+            title="Room code"
           >
-            Exit room
-          </button>
-        )}
+            {state.room?.code ?? '—'}
+          </span>
+          {state.room && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={ghostButton}
+                onClick={() => copy(state.room!.code, 'code')}
+              >
+                Copy code
+              </button>
+              <button type="button" className={ghostButton} onClick={copyInvite}>
+                Copy invite link
+              </button>
+              <Link
+                to={`/rooms/${state.room.id}/history`}
+                data-testid="room-history-link"
+                className={ghostButton}
+                // Studying here: open it in a new tab, so this room's screen stays open (R9).
+                {...(timer.session?.roomId === state.room.id
+                  ? { target: '_blank', rel: 'noopener' }
+                  : {})}
+              >
+                Room history
+              </Link>
+              {copied && (
+                <span role="status" className="text-sm text-emerald-700">
+                  Copied {copied}.
+                </span>
+              )}
+            </div>
+          )}
+          <div className="ml-auto flex items-center gap-4">
+            {members.length > 0 && (
+              <span className="hidden -space-x-2 sm:flex" aria-hidden="true">
+                {members.slice(0, 5).map((m) => (
+                  <Avatar
+                    key={m.user.id}
+                    id={m.user.id}
+                    name={m.user.name}
+                    className="size-9 text-xs ring-2 ring-white"
+                  />
+                ))}
+                {members.length > 5 && (
+                  <span className="grid size-9 place-items-center rounded-full bg-slate-200 text-xs font-bold text-slate-700 ring-2 ring-white">
+                    +{members.length - 5}
+                  </span>
+                )}
+              </span>
+            )}
+            {state.inRoom && (
+              <button
+                type="button"
+                data-testid="leave-room"
+                onClick={() => void leave()}
+                className={ghostButton}
+                title="Close the room screen. You stay a member."
+              >
+                Exit room
+              </button>
+            )}
+          </div>
+        </div>
       </header>
 
       <p className="sr-only" aria-live="polite">
@@ -131,10 +161,7 @@ function Room({ roomId }: { roomId: string }) {
       <ErrorNote message={timer.error} onDismiss={timer.clearError} />
 
       {state.removed ? (
-        <section
-          className="rounded-lg bg-white p-6 text-center shadow-sm"
-          data-testid="room-removed"
-        >
+        <section className={`${cardClass} text-center`} data-testid="room-removed">
           <p className="text-slate-700">
             You left {state.room?.name ?? 'this room'}. Your study time stays in your history.
             {state.room && (
@@ -150,10 +177,7 @@ function Room({ roomId }: { roomId: string }) {
           </Link>
         </section>
       ) : !state.inRoom && !state.room && state.error ? (
-        <section
-          className="rounded-lg bg-white p-6 text-center shadow-sm"
-          data-testid="room-unavailable"
-        >
+        <section className={`${cardClass} text-center`} data-testid="room-unavailable">
           <p className="text-slate-700">
             {state.errorCode === 'NOT_FOUND'
               ? 'This room doesn’t exist, or you are not a member. Ask a member for the room code.'
@@ -168,7 +192,7 @@ function Room({ roomId }: { roomId: string }) {
           <Loading label="Entering the room…" />
         </div>
       ) : !state.inRoom ? (
-        <section className="rounded-lg bg-white p-6 text-center shadow-sm" data-testid="left-room">
+        <section className={`${cardClass} text-center`} data-testid="left-room">
           <p className="text-slate-700">You are not in this room right now.</p>
           <button
             type="button"
@@ -184,43 +208,71 @@ function Room({ roomId }: { roomId: string }) {
           {summary && (
             <SessionSummary summary={summary} onDismiss={() => setSummary(null)} linkToDetails />
           )}
-          {/* Laptops and wider: your timer and the room tasks on the left, members beside them. */}
-          <div className="grid items-start gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
-            <TimerPanel
-              session={session}
-              now={now}
-              pending={timer.pending}
-              onStart={() => {
-                setSummary(null);
-                void timer.start(roomId);
-              }}
-              onBreak={(minutes) => void timer.takeBreak(minutes)}
-              onResume={() => void timer.resume()}
-              onEnd={() => void timer.end().then((s) => s && setSummary(s))}
-              taskSlot={
-                session?.task ? (
-                  <p className="text-sm text-slate-600">
-                    Working on <strong>{session.task.title}</strong>
-                  </p>
-                ) : undefined
-              }
-            />
-            <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <MembersList members={members} myUserId={user?.id ?? ''} now={now} />
-              <TodayInRoom roomId={roomId} now={now} />
+          {/* Laptops and wider: your timer and the study hall on the left, tasks and today beside. */}
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+            <div className="min-w-0 space-y-4">
+              <TimerPanel
+                session={session}
+                now={now}
+                pending={timer.pending}
+                onStart={() => {
+                  setSummary(null);
+                  void timer.start(roomId);
+                }}
+                onBreak={(minutes) => void timer.takeBreak(minutes)}
+                onResume={() => void timer.resume()}
+                onEnd={() => void timer.end().then((s) => s && setSummary(s))}
+                goal={todayGoal(myStats.today, session, now)}
+                taskSlot={
+                  session?.task ? (
+                    <p className="text-sm text-slate-600">
+                      Working on <strong>{session.task.title}</strong>
+                    </p>
+                  ) : undefined
+                }
+              />
+              <MembersList
+                members={members}
+                myUserId={user?.id ?? ''}
+                mySession={session}
+                now={now}
+                todayMs={(userId) => memberTodayMs(roomToday, userId, now)}
+                extraSeat={
+                  state.room && members.length < ROOM_MAX_MEMBERS ? (
+                    <li className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-3 text-center">
+                      <button
+                        type="button"
+                        onClick={copyInvite}
+                        className="flex flex-col items-center gap-1 rounded-lg p-2 font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                      >
+                        <span aria-hidden="true" className="text-2xl leading-none">
+                          ＋
+                        </span>
+                        Invite a friend
+                      </button>
+                      <span className="text-xs text-slate-500">
+                        Code <span className="font-mono font-semibold">{state.room.code}</span>
+                      </span>
+                    </li>
+                  ) : undefined
+                }
+              />
             </div>
-            <TaskList
-              heading="Room tasks"
-              tasks={tasks.tasks}
-              error={tasks.error}
-              onDismissError={tasks.clearError}
-              onAdd={tasks.add}
-              onToggle={tasks.toggle}
-              onUpdate={tasks.update}
-              onDelete={tasks.remove}
-              showPeople
-              canDelete={(t) => t.createdBy.id === user?.id || state.room?.isCreator === true}
-            />
+            <div className="min-w-0 space-y-4">
+              <TaskList
+                heading="Room tasks"
+                tasks={tasks.tasks}
+                error={tasks.error}
+                onDismissError={tasks.clearError}
+                onAdd={tasks.add}
+                onToggle={tasks.toggle}
+                onUpdate={tasks.update}
+                onDelete={tasks.remove}
+                showPeople
+                canDelete={(t) => t.createdBy.id === user?.id || state.room?.isCreator === true}
+              />
+              <TodayInRoom today={roomToday} now={now} />
+            </div>
           </div>
           <p className="text-center text-xs text-slate-400">
             Everyone has their own timer. A break or a departure never affects anyone else.

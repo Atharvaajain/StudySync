@@ -1,5 +1,5 @@
 /** Small shared UI pieces (kept deliberately minimal). */
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useId, type ErrorInfo, type ReactNode } from 'react';
 
 export const buttonClass =
   'rounded-md px-4 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2';
@@ -26,6 +26,120 @@ export function BrandMark({ className = 'h-7 w-7' }: { className?: string }) {
   );
 }
 
+/** The card surface every panel shares. */
+export const cardClass = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5';
+
+/** A secondary, outlined button (room header actions). */
+export const ghostButton =
+  'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-200';
+
+/**
+ * A circular progress ring (decorative: every value it shows is also written as text).
+ * `fraction` 0…1 fills clockwise from the top; `colorTo` draws it as a gradient.
+ */
+export function ProgressRing({
+  fraction,
+  color,
+  colorTo,
+  track = '#e2e8f0',
+  stroke = 7,
+  className,
+  children,
+}: {
+  fraction: number;
+  color: string;
+  colorTo?: string;
+  track?: string;
+  stroke?: number;
+  className: string;
+  children?: ReactNode;
+}) {
+  const gradientId = `ring${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const r = 50 - stroke / 2;
+  const length = 2 * Math.PI * r;
+  const f = Math.min(1, Math.max(0, fraction));
+  return (
+    <div className={`relative shrink-0 ${className}`}>
+      <svg
+        viewBox="0 0 100 100"
+        className="absolute inset-0 h-full w-full -rotate-90"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {colorTo && (
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor={color} />
+              <stop offset="1" stopColor={colorTo} />
+            </linearGradient>
+          </defs>
+        )}
+        <circle cx="50" cy="50" r={r} fill="none" stroke={track} strokeWidth={stroke} />
+        {f > 0 && (
+          <circle
+            cx="50"
+            cy="50"
+            r={r}
+            fill="none"
+            stroke={colorTo ? `url(#${gradientId})` : color}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={length}
+            strokeDashoffset={length * (1 - f)}
+            style={{ transition: 'stroke-dashoffset 0.6s ease' }}
+          />
+        )}
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Identity colours for avatars. Green and amber are left out on purpose: they mean
+ * "studying" and "on break" and must never be mistaken for a person's colour.
+ */
+const AVATAR_COLORS = [
+  '#4f46e5', // indigo
+  '#db2777', // pink
+  '#0369a1', // sky
+  '#7e22ce', // purple
+  '#b91c1c', // red
+  '#155e75', // cyan
+  '#57534e', // stone
+  '#475569', // slate
+] as const;
+
+export function avatarColor(id: string): string {
+  // FNV-1a, then a final mix, so similar ids still spread over the palette.
+  let hash = 0x811c9dc5;
+  for (const ch of id) hash = Math.imul(hash ^ ch.charCodeAt(0), 0x01000193);
+  hash ^= hash >>> 15;
+  hash = Math.imul(hash, 0x2c1b3c6d);
+  hash ^= hash >>> 12;
+  return AVATAR_COLORS[(hash >>> 0) % AVATAR_COLORS.length] ?? AVATAR_COLORS[0];
+}
+
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const first = Array.from(parts[0] ?? '')[0] ?? '?';
+  const second = parts.length > 1 ? (Array.from(parts[parts.length - 1] ?? '')[0] ?? '') : '';
+  return (first + second).toUpperCase();
+}
+
+/** A round avatar with the person's initials (decorative; the name is always shown as text). */
+export function Avatar({ id, name, className }: { id: string; name: string; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center rounded-full font-bold text-white ${className}`}
+      style={{ background: avatarColor(id) }}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
 export function Card({
   title,
   children,
@@ -38,7 +152,7 @@ export function Card({
   action?: ReactNode;
 }) {
   return (
-    <section className="rounded-lg bg-white p-4 shadow-sm" data-testid={testId}>
+    <section className={cardClass} data-testid={testId}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
         {action}

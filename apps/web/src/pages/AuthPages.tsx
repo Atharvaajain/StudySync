@@ -33,7 +33,7 @@ function AuthLayout({ title, children }: { title: string; children: React.ReactN
           Study together. Your time is always yours.
         </p>
       </div>
-      <section className="mt-8 rounded-lg bg-white p-6 shadow-sm lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-8">
+      <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-8">
         <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
         {children}
       </section>

@@ -25,6 +25,7 @@ data, and visual polish, plus one product change the owner decided on 2026-12-10
 | **Leave a room (D-8)** | New decision, ARCHITECTURE §5 | "Leave" in the dashboard's Rooms list, with a confirmation. Removes only the caller's membership; the room, its tasks and all recorded study stay; rejoin by code. Refused while the caller's session lives in that room (`SESSION_IN_THIS_ROOM`). Other members see the change live (`member_removed`). The room screen's presence-only button is now called "Exit room". Audit G now checks ACTIVE room sessions only, since ended sessions may belong to a former member. |
 | Laptop and wide-screen layout | 4.5 (responsive) | Pages use up to 1536 px instead of 672 px. From 1024 px: dashboard in two columns (timer and today / tasks and rooms), room screen with your timer and room tasks beside the members and Today in this room, History with weekly chart and heatmap side by side and sessions in two columns, room history and Settings in a grid, and login / register with the form beside the brand. Phones keep the single column (the 360 px no-scroll E2E still passes). |
 | Visual polish | 4.5 | Brand mark and favicon, feature list on login/register, readable session list (day, time range, Solo / room badge), chart label fix. |
+| Dashboard and room redesign (owner's choice of design ideas 1 and 2, 2026-12-10) | 4.5 | Display only: no API, schema or rule change. **Sidebar** from 1024 px (Dashboard, History, Settings, your rooms with member count and code, where your session lives, your name and connection); phones keep the top bar. **Dashboard:** greeting in your timezone with a 🔥 streak badge, your timer inside a progress ring (today's study toward the 25-minute streak day, or the break time left during a break), coloured Solo / Rooms / Total tiles and the last 7 days chart. **Room screen ("study hall"):** a header card (code, copy buttons, room history, member avatars, Exit room) and one seat card per member: initials avatar, a status ring (green studying, amber on break, grey idle, faded offline), the status with the break countdown, and that member's time in the room today; an "Invite a friend" seat copies the invite link; Today in this room shows bars. Others' break rings stay full because only their break end is known (no API change); your own break ring shrinks. Every value is also written as text, and avatar colours never use the status green or amber. |
 
 ---
 
@@ -44,6 +45,10 @@ The new E2E test: two users study in one room; one takes a 5-minute break. Room 
 each user's own minutes (the break never counts), the range switch keeps the same totals, and
 "Back to the room" returns to the room screen.
 
+The redesign kept every test hook (`data-testid`, status texts, link names), so no test changed for
+it; all 29 E2E pass, including 360 px with no horizontal scrolling. Screens were also checked at
+1024 and 1440 px (no overflow, no page errors).
+
 One existing E2E selector was made exact (`getByRole('link', { name: 'History', exact: true })`)
 because the room screen now also has a "Room history" link. The test checks the same thing as
 before.
@@ -55,9 +60,9 @@ before.
 | Screen | File |
 |---|---|
 | Login | [01-login.png](./screenshots/01-login.png) |
-| Dashboard (28-day streak) | [02-dashboard.png](./screenshots/02-dashboard.png) |
+| Dashboard: sidebar, timer ring, today tiles, last 7 days (28-day streak) | [02-dashboard.png](./screenshots/02-dashboard.png) |
 | History: daily, weekly, heatmap, sessions | [03-history.png](./screenshots/03-history.png) |
-| Room with live statuses (studying, on break, idle, offline) | [04-room.png](./screenshots/04-room.png) |
+| Room "study hall": seats with live statuses (studying, on break, idle, offline) | [04-room.png](./screenshots/04-room.png) |
 | Room history (7 days) | [05-room-history.png](./screenshots/05-room-history.png) |
 | Mobile dashboard and room | [06-mobile-dashboard.png](./screenshots/06-mobile-dashboard.png) · [07-mobile-room.png](./screenshots/07-mobile-room.png) |
 

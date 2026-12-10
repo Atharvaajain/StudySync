@@ -1,50 +1,41 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import {
-  type RoomDto,
-  type SessionSummaryDto,
-  type StreakDto,
-  type TodayDto,
-} from '@studysync/shared';
+import { type RoomDto, type SessionSummaryDto } from '@studysync/shared';
 import { SessionSummary } from '../components/SessionSummary';
-import { StreakCard, TodayCard } from '../components/StatsCards';
+import { StreakCard, TodayCard, todayGoal } from '../components/StatsCards';
+import { DailyChart } from '../components/StudyCharts';
 import { TaskList } from '../components/TaskList';
 import { TimerPanel } from '../components/TimerPanel';
 import { RoomsPanel } from '../components/RoomsPanel';
-import { ErrorNote, inputClass } from '../components/ui';
+import { Card, ErrorNote, Loading, inputClass } from '../components/ui';
+import { useAuth } from '../auth/AuthContext';
 import { api, errorMessage } from '../lib/api';
 import { useNow } from '../lib/useNow';
-import { useRealtime } from '../realtime/RealtimeProvider';
+import { useMyStats } from '../realtime/useMyStats';
 import { useTasks } from '../realtime/useTasks';
 import { useTimer } from '../realtime/useTimer';
 
-const STATS_REFRESH_MS = 60_000;
-
-/** Today, streak, refetched after every session change and every minute. */
-function useDashboardStats() {
-  const { revision } = useRealtime();
-  const [today, setToday] = useState<TodayDto | null>(null);
-  const [streak, setStreak] = useState<StreakDto | null>(null);
-  const load = useCallback(async () => {
-    try {
-      const [t, s] = await Promise.all([
-        api<TodayDto>('/stats/today'),
-        api<StreakDto>('/stats/streak'),
-      ]);
-      setToday(t);
-      setStreak(s);
-    } catch {
-      // keep the last values; the next refresh retries
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load, revision]);
-  useEffect(() => {
-    const id = window.setInterval(() => void load(), STATS_REFRESH_MS);
-    return () => window.clearInterval(id);
-  }, [load]);
-  return { today, streak };
+/** "Good evening, Atharva" and the date, in the user's own timezone (display only). */
+function greetingOf(name: string, timezone: string, now: number): { title: string; date: string } {
+  const first = name.trim().split(/\s+/)[0] ?? name;
+  try {
+    const hour = Number(
+      new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: timezone })
+        .formatToParts(now)
+        .find((p) => p.type === 'hour')?.value ?? '12',
+    );
+    const part =
+      hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 17 ? 'afternoon' : 'evening';
+    const date = new Intl.DateTimeFormat(undefined, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      timeZone: timezone,
+    }).format(now);
+    return { title: `Good ${part}, ${first}`, date };
+  } catch {
+    return { title: `Welcome back, ${first}`, date: '' };
+  }
 }
 
 /**
@@ -100,7 +91,9 @@ export function DashboardPage() {
   const now = useNow();
   const timer = useTimer();
   const tasks = useTasks();
-  const { today, streak } = useDashboardStats();
+  const { user } = useAuth();
+  const { today, streak, week } = useMyStats({ withWeek: true });
+  const greeting = greetingOf(user?.name ?? '', user?.timezone ?? 'UTC', now);
   const [summary, setSummary] = useState<SessionSummaryDto | null>(null);
   const [startTaskId, setStartTaskId] = useState<string>('');
   const session = timer.session;
@@ -153,9 +146,26 @@ export function DashboardPage() {
       {summary && (
         <SessionSummary summary={summary} onDismiss={() => setSummary(null)} linkToDetails />
       )}
-      {/* Laptops and wider: timer and today on the left, tasks and rooms on the right. */}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold break-words text-slate-900 sm:text-3xl">
+            {greeting.title}
+          </h1>
+          {greeting.date && (
+            <p className="text-sm text-slate-500">
+              {greeting.date} · your study time is always yours
+            </p>
+          )}
+        </div>
+        {streak && streak.current > 0 && (
+          <p className="rounded-full bg-orange-50 px-4 py-1.5 text-sm font-semibold text-orange-800 ring-1 ring-orange-100">
+            🔥 {streak.current}-day streak
+          </p>
+        )}
+      </header>
+      {/* Laptops and wider: timer and today on the left; the week, tasks and rooms on the right. */}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <TimerPanel
             session={session}
             now={now}
@@ -170,6 +180,7 @@ export function DashboardPage() {
             onResume={() => void timer.resume()}
             onEnd={() => void timer.end().then((s) => s && setSummary(s))}
             taskSlot={taskSlot}
+            goal={todayGoal(today, session, now)}
             note={
               session?.roomId ? (
                 <span data-testid="room-session-note">
@@ -189,12 +200,17 @@ export function DashboardPage() {
               )
             }
           />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TodayCard today={today} session={session} now={now} />
-            <StreakCard streak={streak} />
+          <div className="@container">
+            <div className="grid gap-4 @xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <TodayCard today={today} session={session} now={now} />
+              <StreakCard streak={streak} />
+            </div>
           </div>
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
+          <Card title="Last 7 days" testId="week">
+            {week ? <DailyChart data={week} /> : <Loading />}
+          </Card>
           <TaskList
             tasks={tasks.tasks}
             error={tasks.error}

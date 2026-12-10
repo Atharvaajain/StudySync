@@ -1,11 +1,33 @@
-import type { SessionDto, StreakDto, TodayDto } from '@studysync/shared';
+import {
+  STREAK_MIN_STUDY_MS,
+  type SessionDto,
+  type StreakDto,
+  type TodayDto,
+} from '@studysync/shared';
 import { Card, formatTotal } from './ui';
 
 /** Running study time not yet included in a fetched total (counted live, display only). */
-function liveExtraMs(session: SessionDto | null, fetchedServerNow: string, now: number): number {
+export function liveExtraMs(
+  session: SessionDto | null,
+  fetchedServerNow: string,
+  now: number,
+): number {
   if (!session || session.phase !== 'STUDYING' || !session.currentSegmentStartedAt) return 0;
   const from = Math.max(Date.parse(fetchedServerNow), Date.parse(session.currentSegmentStartedAt));
   return Math.max(0, now - from);
+}
+
+/** My study time today (live) against the 25-minute streak day, for the timer ring. */
+export function todayGoal(
+  today: TodayDto | null,
+  session: SessionDto | null,
+  now: number,
+): { doneMs: number; targetMs: number } | null {
+  if (!today) return null;
+  return {
+    doneMs: today.totalMs + liveExtraMs(session, today.serverNow, now),
+    targetMs: STREAK_MIN_STUDY_MS,
+  };
 }
 
 /** TODAY: Solo / Rooms / Total in the user's timezone (F-10, F-33). Breaks never count. */
@@ -31,16 +53,28 @@ export function TodayCard({
   const totalMs = today.totalMs + extra;
   return (
     <Card title={`Today · ${today.localDate}`} testId="today">
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        {[
-          ['Solo', soloMs, 'today-solo'],
-          ['Rooms', roomsMs, 'today-rooms'],
-          ['Total', totalMs, 'today-total'],
-        ].map(([label, ms, id]) => (
-          <div key={label as string} className="rounded-md bg-slate-50 p-2">
-            <dt className="text-xs text-slate-500">{label}</dt>
-            <dd className="font-mono text-lg font-semibold text-slate-900" data-testid={id}>
-              {formatTotal(ms as number)}
+      <dl className="grid grid-cols-3 gap-2">
+        {(
+          [
+            ['Solo', soloMs, 'today-solo', 'bg-blue-50', '#2a78d6'],
+            ['Rooms', roomsMs, 'today-rooms', 'bg-orange-50', '#eb6834'],
+            ['Total', totalMs, 'today-total', 'bg-indigo-50', '#6366f1'],
+          ] as const
+        ).map(([label, ms, id, tile, swatch]) => (
+          <div key={label} className={`min-w-0 rounded-xl p-3 ${tile}`}>
+            <dt className="flex items-center gap-1.5 text-xs text-slate-600">
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full"
+                style={{ background: swatch }}
+              />
+              {label}
+            </dt>
+            <dd
+              className="mt-1 font-mono text-lg font-bold text-slate-900 sm:text-xl"
+              data-testid={id}
+            >
+              {formatTotal(ms)}
             </dd>
           </div>
         ))}
