@@ -91,6 +91,17 @@ function Room({ roomId }: { roomId: string }) {
                 >
                   Copy invite link
                 </button>
+                <Link
+                  to={`/rooms/${state.room.id}/history`}
+                  data-testid="room-history-link"
+                  className="text-indigo-700 underline"
+                  // Studying here: open it in a new tab, so this room's screen stays open (R9).
+                  {...(timer.session?.roomId === state.room.id
+                    ? { target: '_blank', rel: 'noopener' }
+                    : {})}
+                >
+                  Room history
+                </Link>
                 {copied && <span className="text-emerald-700">Copied {copied}.</span>}
               </>
             )}

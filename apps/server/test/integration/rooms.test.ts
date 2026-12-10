@@ -5,9 +5,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ROOM_CODE_ALPHABET, type MyRoomDto, type RoomDto } from '@studysync/shared';
+import {
+  ROOM_CODE_ALPHABET,
+  type MyRoomDto,
+  type RoomDto,
+  type RoomHistoryDto,
+} from '@studysync/shared';
 import { audit, createUser, testDb } from '../helpers/db';
-import { MIN, startHarness, type Harness } from '../helpers/harness';
+import { MIN, ROOM_ID, startHarness, type Harness } from '../helpers/harness';
 import { api, bearer } from '../helpers/http';
 
 let h: Harness;
@@ -155,7 +160,7 @@ describe('INT-ROOMS reads, My Rooms, membership', () => {
     const b = await user('Bilal');
     const room = await createRoom(h.tokenFor(a.userId), 'Private');
     await a.join(room.id);
-    for (const path of ['', '/members', '/tasks', '/today']) {
+    for (const path of ['', '/members', '/tasks', '/today', '/history']) {
       const res = await api(h)
         .get(`/api/v1/rooms/${room.id}${path}`)
         .set(...bearer(b.token));
@@ -208,5 +213,67 @@ describe('INT-ROOMS reads, My Rooms, membership', () => {
       .set(...bearer(fresh))
       .send({ name: 'ok' });
     expect(later.status).toBe(201);
+  });
+});
+
+describe('INT-ROOMS room history (F-48, §6.13)', () => {
+  const history = (token: string, query: string) =>
+    api(h)
+      .get(`/api/v1/rooms/${ROOM_ID}/history${query}`)
+      .set(...bearer(token));
+
+  it('per day and member, in this room only, each segment on its own local date', async () => {
+    const a = await h.connect('Atharva'); // UTC
+    const b = await h.connect('Bilal', { timezone: 'Asia/Kolkata' }); // UTC+05:30
+    let s = await a.start(null); // 10:00Z solo: never part of the room's history
+    h.advance(20 * MIN);
+    await a.end(s.id);
+    await a.join();
+    s = await a.start(); // 10:20Z, in the room
+    h.advance(30 * MIN);
+    await a.end(s.id);
+
+    h.advance(7 * 60 * MIN + 10 * MIN); // 18:00Z = 23:30 in Kolkata
+    await b.join();
+    s = await b.start();
+    h.advance(60 * MIN); // across Bilal's local midnight: 30 + 30 minutes
+    await b.end(s.id);
+    await a.join();
+    await a.start(); // still running: counts up to now
+    h.advance(10 * MIN);
+
+    const res = await history(h.tokenFor(a.userId), '?from=2026-11-01&to=2026-11-02');
+    expect(res.status).toBe(200);
+    const days = (res.body as RoomHistoryDto).days.map((d) => ({
+      date: d.date,
+      members: d.members.map((m) => [m.user.name, m.studyMs / MIN]),
+    }));
+    expect(days).toEqual([
+      {
+        date: '2026-11-01',
+        members: [
+          ['Atharva', 40],
+          ['Bilal', 30],
+        ],
+      },
+      { date: '2026-11-02', members: [['Bilal', 30]] },
+    ]);
+    // A range without study is empty, not an error.
+    const empty = await history(h.tokenFor(b.userId), '?from=2026-10-01&to=2026-10-31');
+    expect(empty.body).toEqual({ days: [] });
+  });
+
+  it('validates the range (from ≤ to, at most 366 days)', async () => {
+    const a = await h.connect('Atharva');
+    const token = h.tokenFor(a.userId);
+    for (const query of [
+      '',
+      '?from=2026-11-02&to=2026-11-01',
+      '?from=2025-01-01&to=2026-11-01',
+      '?from=2026-11-01&to=2026-11-01&x=1',
+    ]) {
+      expect([query, (await history(token, query)).status]).toEqual([query, 400]);
+    }
+    expect((await history(token, '?from=2025-11-02&to=2026-11-02')).status).toBe(200); // 366 days
   });
 });

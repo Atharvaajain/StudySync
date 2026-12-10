@@ -60,7 +60,7 @@ function piecesCte(userId: string, now: Date, range: { from: string; to: string 
 }
 
 /** from ≤ to and at most 366 days (API_DESIGN §5). Returns the span in days. */
-function assertRange(from: string, to: string): number {
+export function assertRange(from: string, to: string): number {
   const span = daysBetween(from, to);
   if (span < 0 || span + 1 > STATS_MAX_RANGE_DAYS) {
     throw new AppError('VALIDATION_ERROR', {

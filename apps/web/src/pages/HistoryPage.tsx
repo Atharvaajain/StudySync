@@ -11,12 +11,12 @@ import {
   type SessionHistoryPage,
 } from '@studysync/shared';
 import { useAuth } from '../auth/AuthContext';
-import { Heatmap, PeriodChart } from '../components/StudyCharts';
+import { DailyChart, Heatmap, PeriodChart } from '../components/StudyCharts';
 import { Card, ErrorNote, Loading, formatTotal } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { serverClock } from '../lib/serverClock';
 
-const DAYS = 14;
+const RANGES = [7, 30, 90] as const;
 const PERIODS = 12;
 const HEATMAP_DAYS = 90;
 
@@ -41,7 +41,7 @@ function useStat<T>(path: string | null) {
 }
 
 /**
- * F-41 + roadmap 3.2 / 4.1: per-day totals, weekly / monthly charts and the activity heatmap
+ * F-41 + roadmap 3.2 / 3.3 / 4.1: daily totals (7 / 30 / 90 days), weekly / monthly charts and the activity heatmap
  * (all in your timezone; break time never counts), and the session list → summaries.
  */
 export function HistoryPage() {
@@ -49,9 +49,10 @@ export function HistoryPage() {
   const timezone = user?.timezone ?? 'UTC';
   const today = localDateOf(serverClock.now(), timezone);
   const [granularity, setGranularity] = useState<'week' | 'month'>('week');
+  const [range, setRange] = useState<(typeof RANGES)[number]>(30);
 
   const daily = useStat<DailyStatsDto>(
-    `/stats/daily?from=${addDays(today, -(DAYS - 1))}&to=${today}`,
+    `/stats/daily?from=${addDays(today, -(range - 1))}&to=${today}`,
   );
   const periodFrom =
     granularity === 'week'
@@ -87,41 +88,32 @@ export function HistoryPage() {
     void loadPage(null);
   }, [loadPage]);
 
-  const maxMs = Math.max(1, ...(daily.data?.days.map((d) => d.totalMs) ?? [1]));
-
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">History</h1>
 
-      <Card title={`Last ${DAYS} days · ${daily.data?.timezone ?? timezone}`} testId="daily-totals">
+      <Card
+        title={`Daily · last ${range} days · ${daily.data?.timezone ?? timezone}`}
+        testId="daily-totals"
+        action={
+          <div className="flex gap-1 text-xs" role="group" aria-label="Days shown">
+            {RANGES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={range === r}
+                data-testid={`range-${r}`}
+                onClick={() => setRange(r)}
+                className={`rounded px-2 py-1 ${range === r ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+              >
+                {r} days
+              </button>
+            ))}
+          </div>
+        }
+      >
         <ErrorNote message={daily.error} onRetry={() => void daily.retry()} />
-        {!daily.data && !daily.error && <Loading />}
-        <ul className="space-y-1">
-          {[...(daily.data?.days ?? [])].reverse().map((d) => (
-            <li
-              key={d.date}
-              data-testid="day-row"
-              data-date={d.date}
-              data-total-ms={d.totalMs}
-              className="grid grid-cols-[5.5rem_1fr_4rem] items-center gap-2 text-sm sm:grid-cols-[6.5rem_1fr_4.5rem]"
-            >
-              <span className="font-mono text-slate-600">{d.date}</span>
-              <span className="h-3 rounded bg-slate-100" aria-hidden="true">
-                <span
-                  className={`block h-3 rounded ${d.qualified ? 'bg-emerald-500' : 'bg-indigo-300'}`}
-                  style={{ width: `${(d.totalMs / maxMs) * 100}%` }}
-                />
-              </span>
-              <span className="text-right font-mono text-slate-900">
-                {formatTotal(d.totalMs)}
-                {d.qualified ? ' ✓' : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-slate-500">
-          ✓ = at least 25 minutes (a streak day). Break time never counts.
-        </p>
+        {daily.data ? <DailyChart data={daily.data} /> : !daily.error && <Loading />}
       </Card>
 
       <Card

@@ -694,6 +694,18 @@ bucket, which is acceptable for a heatmap (one hour, once a year).
 6.1 over the requested range, grouped by `date_trunc('week', local_date)` (ISO weeks, Monday
 start) or `date_trunc('month', local_date)`.
 
+### 6.13 Room history (Phase 4, F-48)
+
+The `seg` / `pieces` CTEs of 6.3, filtered by `room_id` only (every member, solo study
+excluded), over a date window widened by a day on each side; each segment splits at the local
+midnights of its own timezone snapshot (D-6) and a running segment ends at `$now`. Then:
+
+```sql
+SELECT local_date, user_id, SUM(p_end - p_start) AS study
+FROM pieces WHERE p_end > p_start AND local_date BETWEEN $from AND $to
+GROUP BY local_date, user_id ORDER BY local_date, study DESC;
+```
+
 ---
 
 ## 7. Index rationale

@@ -1,12 +1,18 @@
 /**
- * Study charts (roadmap 3.2, 4.1): weekly / monthly stacked bars (Solo vs Rooms) and the local
+ * Study charts (roadmap 3.2, 3.3, 4.1): daily (7 / 30 / 90 days) and weekly / monthly stacked bars
+ * (Solo vs Rooms) and the local
  * weekday × hour heatmap. Plain HTML/CSS (no chart library): thin bars with 4 px rounded ends,
  * a 2 px gap between stacked segments, a legend, hover titles, and a table view for screen
  * readers and exact values. Colors: validated categorical slots 1–2 and the blue sequential
  * ramp (see docs/phase-3 report).
  */
 import { useState } from 'react';
-import type { HeatmapDto, PeriodStatsDto } from '@studysync/shared';
+import {
+  STREAK_MIN_STUDY_MS,
+  type DailyStatsDto,
+  type HeatmapDto,
+  type PeriodStatsDto,
+} from '@studysync/shared';
 import { formatTotal } from './ui';
 
 const SOLO = '#2a78d6';
@@ -33,6 +39,94 @@ function Legend() {
         <span className="inline-block h-3 w-3 rounded-sm" style={{ background: ROOMS }} /> Rooms
       </span>
     </p>
+  );
+}
+
+function dayLabel(date: string, count: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  const weekday = WEEKDAYS[(new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7] ?? '';
+  return count <= 7 ? `${weekday} ${d}` : `${MONTHS[m - 1] ?? ''} ${d}`;
+}
+
+/**
+ * Daily stacked bars (roadmap 3.3) for the last 7 / 30 / 90 days, with the 25-minute streak
+ * line (F-36). Zero days keep their slot, so gaps in a streak stay visible.
+ */
+export function DailyChart({ data }: { data: DailyStatsDto }) {
+  const days = data.days;
+  const max = Math.max(STREAK_MIN_STUDY_MS * 1.25, ...days.map((d) => d.totalMs));
+  const labelEvery = days.length <= 7 ? 1 : days.length <= 31 ? 5 : 15;
+  const total = days.reduce((sum, d) => sum + d.totalMs, 0);
+  const streakDays = days.filter((d) => d.qualified).length;
+  return (
+    <figure className="space-y-2" data-testid="chart-daily">
+      <Legend />
+      <div
+        className={`relative flex h-40 items-end border-b border-slate-200 ${days.length > 31 ? 'gap-px' : 'gap-1'}`}
+        role="img"
+        aria-label={`Daily study time for the last ${days.length} days, solo and in rooms. The dashed line marks 25 minutes, a streak day. Exact values are in the table below.`}
+      >
+        <div
+          className="pointer-events-none absolute inset-x-0 border-t border-dashed border-emerald-500"
+          style={{ bottom: `${(STREAK_MIN_STUDY_MS / max) * 100}%` }}
+          aria-hidden="true"
+        />
+        {days.map((d) => (
+          <div
+            key={d.date}
+            className="flex h-full min-w-0 flex-1 flex-col justify-end gap-[2px]"
+            title={`${d.date}: ${formatTotal(d.totalMs)} (solo ${formatTotal(d.soloMs)}, rooms ${formatTotal(d.roomsMs)})${d.qualified ? ' · streak day ✓' : ''}`}
+            data-testid="day-row"
+            data-date={d.date}
+            data-total-ms={d.totalMs}
+          >
+            {d.roomsMs > 0 && (
+              <div
+                className="w-full rounded-t"
+                style={{ height: `${(d.roomsMs / max) * 100}%`, background: ROOMS }}
+              />
+            )}
+            {d.soloMs > 0 && (
+              <div
+                className={`w-full ${d.roomsMs > 0 ? '' : 'rounded-t'}`}
+                style={{ height: `${(d.soloMs / max) * 100}%`, background: SOLO }}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      <div
+        className={`flex text-[10px] text-slate-500 ${days.length > 31 ? 'gap-px' : 'gap-1'}`}
+        aria-hidden="true"
+      >
+        {days.map((d, i) => (
+          <span
+            key={d.date}
+            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center"
+          >
+            {(days.length - 1 - i) % labelEvery === 0 ? dayLabel(d.date, days.length) : ''}
+          </span>
+        ))}
+      </div>
+      <figcaption className="text-xs text-slate-500">
+        Total {formatTotal(total)} · average{' '}
+        {formatTotal(Math.round(total / Math.max(1, days.length)))} a day · {streakDays} streak day
+        {streakDays === 1 ? '' : 's'}. Dashed line = 25 minutes. Break time never counts.
+      </figcaption>
+      <DataTable
+        headers={['Date', 'Solo', 'Rooms', 'Total', 'Streak day']}
+        rows={[...days]
+          .reverse()
+          .filter((d) => d.totalMs > 0)
+          .map((d) => [
+            d.date,
+            formatTotal(d.soloMs),
+            formatTotal(d.roomsMs),
+            formatTotal(d.totalMs),
+            d.qualified ? '✓' : '',
+          ])}
+      />
+    </figure>
   );
 }
 

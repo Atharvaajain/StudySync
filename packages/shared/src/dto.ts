@@ -157,6 +157,15 @@ export interface DailyStatsDto {
   days: { date: LocalDate; soloMs: number; roomsMs: number; totalMs: number; qualified: boolean }[];
 }
 
+/**
+ * Room history (F-48, DATABASE_DESIGN §6.13): study done IN THIS ROOM, per local day and member.
+ * Each segment counts on the local date of its own timezone snapshot (D-6). Only days and
+ * members with study appear; members are ordered by time, then name.
+ */
+export interface RoomHistoryDto {
+  days: { date: LocalDate; members: { user: UserRef; studyMs: number }[] }[];
+}
+
 /** Weekly (ISO weeks, Monday start) or monthly totals of the per-day values (§6.12). */
 export interface PeriodStatsDto {
   timezone: string;

@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { JoinPage } from './pages/JoinPage';
 import { RoomPage } from './pages/RoomPage';
+import { RoomHistoryPage } from './pages/RoomHistoryPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SummaryPage } from './pages/SummaryPage';
 import { safeNext } from './lib/safeNext';
@@ -54,6 +55,7 @@ function AppRoutes() {
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="rooms/:roomId" element={<RoomPage />} />
+          <Route path="rooms/:roomId/history" element={<RoomHistoryPage />} />
           <Route path="join/:code" element={<JoinPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="sessions/:sessionId" element={<SummaryPage />} />

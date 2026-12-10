@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createRoomSchema,
   joinByCodeSchema,
+  roomHistoryQuerySchema,
   roomTasksQuerySchema,
   uuidSchema,
 } from '@studysync/shared';
@@ -95,6 +96,12 @@ export function roomsRoutes(deps: {
   router.get('/:roomId/today', async (req, res) => {
     const roomId = await memberRoom(userIdOf(res), req.params.roomId);
     res.json(await rooms.today(roomId));
+  });
+
+  router.get('/:roomId/history', async (req, res) => {
+    const roomId = await memberRoom(userIdOf(res), req.params.roomId);
+    const { from, to } = parseOrThrow(roomHistoryQuerySchema, req.query);
+    res.json(await rooms.history(roomId, from, to));
   });
 
   return router;

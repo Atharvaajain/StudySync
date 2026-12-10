@@ -150,6 +150,8 @@ export const periodStatsQuerySchema = z.strictObject({
   to: localDateSchema,
 });
 export const heatmapQuerySchema = dailyStatsQuerySchema;
+/** GET /rooms/:roomId/history (F-48, API_DESIGN §5): at most 366 local dates. */
+export const roomHistoryQuerySchema = dailyStatsQuerySchema;
 
 export const historyQuerySchema = z.strictObject({
   cursor: z.string().max(200).optional(),

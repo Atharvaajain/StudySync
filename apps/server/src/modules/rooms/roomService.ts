@@ -15,12 +15,14 @@ import {
   ROOM_MAX_MEMBERS,
   type MyRoomDto,
   type RoomDto,
+  type RoomHistoryDto,
   type TodayInRoomDto,
 } from '@studysync/shared';
 import type { Clock } from '../../lib/clock';
 import { Prisma, isUniqueViolation, toDate, transaction, type Db } from '../../lib/db';
 import { AppError } from '../../lib/errors';
 import { toIso } from '../../lib/time';
+import { assertRange } from '../stats/statsService';
 
 export interface RoomMemberRow {
   userId: string;
@@ -231,5 +233,52 @@ export class RoomService {
           studyingSince: r.studying_since ? toIso(r.studying_since.getTime()) : null,
         })),
     };
+  }
+
+  /**
+   * Room history (F-48, DATABASE_DESIGN §6.13): study done IN THIS ROOM per local day and
+   * member, for [from, to] (at most 366 days). Every segment is split at the local midnights of
+   * its own timezone snapshot (D-6), like the personal totals; a running segment counts up to
+   * now. Callers check membership first (foreign rooms → 404).
+   */
+  async history(roomId: string, from: string, to: string): Promise<RoomHistoryDto> {
+    assertRange(from, to);
+    const now = toDate(this.deps.clock.now());
+    const rows = await this.deps.db.$queryRaw<
+      { local_date: string; user_id: string; name: string; study_ms: bigint }[]
+    >`
+      WITH seg AS (
+        SELECT s.user_id, s.timezone AS tz, s.started_at, COALESCE(s.ended_at, ${now}::timestamptz) AS ended_at
+        FROM study_segments s
+        WHERE s.room_id = ${roomId}::uuid
+          AND s.started_at < ((${to}::date + 2)::timestamp AT TIME ZONE 'UTC')
+          AND COALESCE(s.ended_at, ${now}::timestamptz) > ((${from}::date - 1)::timestamp AT TIME ZONE 'UTC')
+      ),
+      pieces AS (
+        SELECT seg.user_id, d.local_day::date AS local_date,
+               GREATEST(seg.started_at, d.local_day AT TIME ZONE seg.tz)                 AS p_start,
+               LEAST(seg.ended_at, (d.local_day + interval '1 day') AT TIME ZONE seg.tz) AS p_end
+        FROM seg CROSS JOIN LATERAL generate_series(
+            date_trunc('day', seg.started_at AT TIME ZONE seg.tz),
+            date_trunc('day', seg.ended_at   AT TIME ZONE seg.tz), interval '1 day') AS d(local_day)
+      )
+      SELECT to_char(p.local_date, 'YYYY-MM-DD') AS local_date, u.id AS user_id, u.name,
+             SUM(EXTRACT(EPOCH FROM p.p_end - p.p_start) * 1000)::bigint AS study_ms
+      FROM pieces p JOIN users u ON u.id = p.user_id
+      WHERE p.p_end > p.p_start AND p.local_date BETWEEN ${from}::date AND ${to}::date
+      GROUP BY p.local_date, u.id, u.name
+      ORDER BY p.local_date, study_ms DESC, u.name`;
+    const days: RoomHistoryDto['days'] = [];
+    for (const r of rows) {
+      const studyMs = Number(r.study_ms);
+      if (studyMs <= 0) continue;
+      let day = days.at(-1);
+      if (day?.date !== r.local_date) {
+        day = { date: r.local_date, members: [] };
+        days.push(day);
+      }
+      day.members.push({ user: { id: r.user_id, name: r.name }, studyMs });
+    }
+    return { days };
   }
 }
