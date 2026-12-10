@@ -44,7 +44,8 @@ Node 22, npm 10 and PostgreSQL 16 are already present.
    npm run db:migrate
    ```
 
-4. Optional demo data (three users, two weeks of history; password `studysync-demo`):
+4. Optional demo data (five users in four timezones, two rooms, 70 days of history; sign in as
+   `atharva@demo.studysync.local`, password `studysync-demo`):
 
    ```bash
    npm run db:seed
@@ -63,7 +64,8 @@ proxies `/api` and `/socket.io` to the server, so the browser sees one origin.
 separate browser profile (or a private window). One user creates a room on the dashboard and
 shares its 6-character code (or the `/join/CODE` invite link); the others join with it. Two tabs
 of the same profile are the same user — which is how "two tabs can't create two sessions" is
-tested. With the seed, the demo users are already members of **DSA Night Study** (`DSA7K2`). The dev container is not reachable
+tested. With the seed, the demo users are already members of **DSA Night Study** (`DSA7K2`), and three
+of them of **Physics Finals Prep** (`PHY5X8`). The dev container is not reachable
 from your own computer, so demos are provided as screenshots and E2E videos.
 
 ### Production build and deployment

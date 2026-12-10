@@ -823,12 +823,15 @@ WHERE table_name = 'rooms' AND column_name ~ '(timer|break|segment|started|ends_
 
 ## 11. Seed data
 
-`prisma/seed.ts` is dev only and refuses to run with `NODE_ENV=production`. It creates users in
-`Asia/Kolkata`, `America/New_York` and `Australia/Lord_Howe`, the room "DSA Night Study" (code
-`DSA7K2`) with all three as members, personal and room tasks, and 60 days of sessions
-generated **through the session service with a fake clock**. These include solo-to-room
-moves, breaks, idle and disconnect auto-saves, midnight-spanning segments, and the 2026 US DST
-days, so history, streak and charts look realistic.
+`prisma/seed.ts` is dev only and refuses to run with `NODE_ENV=production`. It never overwrites:
+if any demo user exists it stops. It creates five users in `Asia/Kolkata` (two),
+`America/New_York`, `Europe/London` and `Australia/Lord_Howe`, the rooms "DSA Night Study"
+(`DSA7K2`, all five) and "Physics Finals Prep" (`PHY5X8`, three), personal and room tasks (some
+done), and 70 days of solo and room sessions with breaks, generated **through the session
+service with a fake clock** (so every segment, break and invariant is real). The window covers
+the 2026 DST changes in Lord Howe (4 Oct, 30 min), London (25 Oct) and New York (1 Nov), and
+late-evening sessions span local midnight. One user has a streak that includes today, so history, streak, heatmap, room history
+and charts look realistic.
 
 ---
 
