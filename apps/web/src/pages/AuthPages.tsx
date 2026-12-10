@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { canonicalTimeZone } from '@studysync/shared';
 import { useAuth } from '../auth/AuthContext';
-import { ErrorNote, inputClass, primaryButton } from '../components/ui';
+import { BrandMark, ErrorNote, inputClass, primaryButton } from '../components/ui';
 import { errorMessage } from '../lib/api';
 
 /** F-01: the timezone is detected from the browser and editable later in Settings. */
@@ -14,15 +14,32 @@ export function detectTimezone(): string {
   }
 }
 
+const FEATURES = [
+  ['⏱️', 'Your own timer, verified by the server. Breaks never count as study time.'],
+  ['👥', 'Rooms show who is studying, on a break or idle, with a shared task list.'],
+  ['🔥', 'Daily totals, charts and streaks, counted in your own timezone.'],
+] as const;
+
 function AuthLayout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <main className="mx-auto max-w-sm px-4 py-12">
-      <h1 className="text-3xl font-bold text-slate-900">StudySync</h1>
+      <h1 className="flex items-center gap-3 text-3xl font-bold text-slate-900">
+        <BrandMark className="h-9 w-9" />
+        StudySync
+      </h1>
       <p className="mt-1 text-slate-600">Study together. Your time is always yours.</p>
       <section className="mt-8 rounded-lg bg-white p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
         {children}
       </section>
+      <ul className="mt-6 space-y-2 text-sm text-slate-600" aria-label="What StudySync does">
+        {FEATURES.map(([icon, text]) => (
+          <li key={text} className="flex gap-2">
+            <span aria-hidden="true">{icon}</span>
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }

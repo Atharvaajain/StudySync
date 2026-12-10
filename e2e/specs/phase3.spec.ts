@@ -11,6 +11,7 @@ import {
   advanceServerClock,
   advanceServerClockPastTokenExpiry,
   createRoomViaUi,
+  joinRoomViaUi,
   registerViaUi,
 } from '../helpers/app';
 
@@ -156,7 +157,7 @@ test('mobile (360 px): no horizontal scrolling on any main screen', async ({ bro
     ['History', 'history'],
     ['Settings', 'settings'],
   ] as const) {
-    await page.getByRole('link', { name: link }).click();
+    await page.getByRole('link', { name: link, exact: true }).click();
     await expect(page.getByRole('heading', { name: link })).toBeVisible();
     await page.waitForTimeout(300);
     await noOverflow(name);
@@ -184,4 +185,48 @@ test('SEC-8: names are rendered as text (stored XSS is inert); unknown rooms sho
   await expect(page.getByTestId('room-unavailable')).toContainText('not a member');
   expect(dialogs).toBe(0);
   await context.close();
+});
+
+test('room history (F-48): each member keeps their own time per day; breaks never count', async ({
+  browser,
+}) => {
+  const alice = await createRoomViaUi(await browser.newContext(), 'Hist Alice', 'History Room');
+  const bob = await joinRoomViaUi(await browser.newContext(), 'Hist Bob', alice.code);
+  for (const page of [alice.page, bob]) {
+    await page.getByTestId('start-study').click();
+    await expect(phase(page)).toHaveAttribute('data-phase', 'STUDYING');
+  }
+  // Stay under the 15-minute token lifetime: no socket expiry on either page.
+  await advanceServerClock(alice.page, 6 * MIN);
+  await alice.page.getByTestId('take-break').click();
+  await alice.page.getByTestId('break-5').click();
+  await expect(phase(alice.page)).toHaveAttribute('data-phase', 'ON_BREAK');
+  await advanceServerClock(alice.page, 5 * MIN);
+  await expect(phase(alice.page)).toHaveAttribute('data-phase', 'BREAK_OVER');
+  for (const page of [alice.page, bob]) {
+    await page.getByTestId('end-study').click();
+    await expect(page.getByTestId('session-summary')).toBeVisible();
+  }
+
+  const page = alice.page;
+  await page.getByTestId('room-history-link').click();
+  await expect(page.getByTestId('room-history-title')).toContainText('History Room');
+  const studied = (name: string) =>
+    page
+      .getByTestId('room-history-member')
+      .filter({ hasText: name })
+      .evaluateAll((els) =>
+        els.reduce((s, e) => s + Number(e.getAttribute('data-study-ms')), 0),
+      ) as Promise<number>;
+  await expect.poll(() => studied('Hist Bob')).toBeGreaterThanOrEqual(11 * MIN);
+  expect(await studied('Hist Bob')).toBeLessThan(12 * MIN);
+  const aliceMs = await studied('Hist Alice');
+  expect(aliceMs).toBeGreaterThanOrEqual(6 * MIN);
+  expect(aliceMs).toBeLessThan(7 * MIN); // her 5-minute break never counts
+  await page.getByTestId('room-range-30').click();
+  await expect(page.getByTestId('room-range-30')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => studied('Hist Alice')).toBe(aliceMs);
+  await shot(page, '05-room-history.png');
+  await page.getByRole('link', { name: /Back to the room/ }).click();
+  await expect(page.getByTestId('room-code')).toHaveText(alice.code);
 });

@@ -7,6 +7,7 @@ import { serverClock } from '../lib/serverClock';
 import { useNow } from '../lib/useNow';
 import { useAuth } from '../auth/AuthContext';
 import { useRealtime } from '../realtime/RealtimeProvider';
+import { BrandMark } from './ui';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'font-semibold text-indigo-700' : 'text-slate-600 hover:text-slate-900';
@@ -46,7 +47,10 @@ export function AppShell() {
     <div className="mx-auto max-w-2xl px-3 py-4 sm:px-4">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-label="Main">
-          <span className="text-lg font-bold text-slate-900">StudySync</span>
+          <span className="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <BrandMark className="h-6 w-6" />
+            StudySync
+          </span>
           <NavLink to="/" end className={navClass}>
             Dashboard
           </NavLink>

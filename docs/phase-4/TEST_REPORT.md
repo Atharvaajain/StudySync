@@ -1,0 +1,67 @@
+# StudySync — Showcase Refinement: Test Report
+
+|             |                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| Branch      | `claude/exciting-brahmagupta-2cyxve` (from `main`, `1cfbb06`) — **not merged into `main`**        |
+| Date        | 2026-12-10                                                                                        |
+| Environment | Claude Code cloud container · Node 22 · PostgreSQL 16 · Chromium (Playwright 1.63.0)              |
+| Verdict     | **All automated checks pass** (309 Vitest + 28 E2E). **Not deployed; not launch-ready** (D-4).    |
+
+The product owner asked to refine the project for a public event. The work stays inside the
+approved scope (DEVELOPMENT_ROADMAP §11): the remaining Phase 4 items that were still open, demo
+data, and visual polish. No new product rule, endpoint outside API_DESIGN, or schema change.
+
+---
+
+## 1. What changed
+
+| Item | Roadmap / spec | Notes |
+|---|---|---|
+| Room history page | 4.2 · API_DESIGN #24 · DATABASE_DESIGN §6.13 | `GET /rooms/:roomId/history?from&to` (members only, ≤ 366 days). Per day, per member, by each segment's own timezone snapshot (D-6). Ranges 7 / 30 / 90 days, default 7. Opens in a new tab while you study in that room, so the room screen stays open (liveness, §11.3). |
+| Break-end sound | 4.3 | A short chime once per break, only within a minute of the break ending; on/off in Settings (stored in the browser). Like the notification, it never resumes the timer. |
+| Daily chart | Phase 3 charts | History's daily list became a stacked Solo / Rooms column chart for 7 / 30 / 90 days, with the 25-minute streak line and a table view. |
+| Demo data | DATABASE_DESIGN §11 | `npm run db:seed`: 5 users in 4 timezones, 2 rooms, tasks, 70 days of sessions created through the session service. Refuses production; never overwrites. |
+| Visual polish | 4.5 | Brand mark and favicon, feature list on login/register, readable session list (day, time range, Solo / room badge), chart label fix. |
+
+---
+
+## 2. Results
+
+| Suite | Tests | Result |
+|---|---:|---|
+| Unit: timer core, shared contract, web (incl. **break sound, session label — new**), server | 204 | ✅ |
+| PostgreSQL integration (incl. **room history: totals, D-6 split, empty range, validation, 404 for non-members — new**) | 54 | ✅ |
+| Realtime (real server + sockets) | 51 | ✅ |
+| **Total Vitest** | **309** | ✅ **309 / 309** |
+| E2E Playwright: Phases 0–3 + readiness, incl. **room history (new)** | 28 | ✅ **28 / 28** |
+| Invariant audit (DATABASE_DESIGN §8) on the seeded dev database | 8 queries | ✅ no violations |
+| Typecheck · ESLint · Prettier | — | ✅ clean |
+
+The new E2E test: two users study in one room; one takes a 5-minute break. Room history shows
+each user's own minutes (the break never counts), the range switch keeps the same totals, and
+"Back to the room" returns to the room screen.
+
+One existing E2E selector was made exact (`getByRole('link', { name: 'History', exact: true })`)
+because the room screen now also has a "Room history" link. The test checks the same thing as
+before.
+
+---
+
+## 3. Screenshots (demo data)
+
+| Screen | File |
+|---|---|
+| Login | [01-login.png](./screenshots/01-login.png) |
+| Dashboard (28-day streak) | [02-dashboard.png](./screenshots/02-dashboard.png) |
+| History: daily, weekly, heatmap, sessions | [03-history.png](./screenshots/03-history.png) |
+| Room with live statuses (studying, on break, idle, offline) | [04-room.png](./screenshots/04-room.png) |
+| Room history (7 days) | [05-room-history.png](./screenshots/05-room-history.png) |
+| Mobile dashboard and room | [06-mobile-dashboard.png](./screenshots/06-mobile-dashboard.png) · [07-mobile-room.png](./screenshots/07-mobile-room.png) |
+
+---
+
+## 4. Still open
+
+- **D-4 (launch blockers):** password reset and account deletion. Not built.
+- **Not deployed.** A live demo needs the deployment in [DEPLOYMENT.md](../DEPLOYMENT.md)
+  (Neon + Render, the product owner's accounts), or the local run in the README.

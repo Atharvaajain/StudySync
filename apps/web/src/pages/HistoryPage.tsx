@@ -15,6 +15,7 @@ import { DailyChart, Heatmap, PeriodChart } from '../components/StudyCharts';
 import { Card, ErrorNote, Loading, formatTotal } from '../components/ui';
 import { api, errorMessage } from '../lib/api';
 import { serverClock } from '../lib/serverClock';
+import { sessionWhen } from '../lib/sessionWhen';
 
 const RANGES = [7, 30, 90] as const;
 const PERIODS = 12;
@@ -160,18 +161,32 @@ export function HistoryPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {items.map((s) => (
-              <li
-                key={s.id}
-                data-testid="session-row"
-                className="flex flex-wrap justify-between gap-x-3 py-2 text-sm"
-              >
-                <Link to={`/sessions/${s.id}`} className="text-indigo-700 underline">
-                  {new Date(s.startedAt).toLocaleString(undefined, { timeZone: timezone })}
+              <li key={s.id} data-testid="session-row">
+                <Link
+                  to={`/sessions/${s.id}`}
+                  className="-mx-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded px-2 py-2 text-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+                >
+                  <span className="text-slate-800">
+                    {sessionWhen(s.startedAt, s.endedAt, timezone, serverClock.now())}
+                    {s.endedAt === null && (
+                      <span className="ml-2 text-xs font-medium text-emerald-700">in progress</span>
+                    )}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-xs ${
+                        s.roomName === null
+                          ? 'bg-blue-50 text-blue-800'
+                          : 'bg-orange-50 text-orange-800'
+                      }`}
+                    >
+                      {s.roomName ?? 'Solo'}
+                    </span>
+                    <span className="w-16 text-right font-mono text-slate-700">
+                      {formatTotal(s.studiedMs)}
+                    </span>
+                  </span>
                 </Link>
-                <span className="text-slate-600">
-                  {s.roomName ?? 'Solo'} · {formatTotal(s.studiedMs)}
-                  {s.endedAt === null ? ' · in progress' : ''}
-                </span>
               </li>
             ))}
           </ul>

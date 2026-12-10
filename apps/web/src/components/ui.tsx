@@ -7,6 +7,25 @@ export const primaryButton = `${buttonClass} bg-indigo-600 text-white hover:bg-i
 export const inputClass =
   'w-full min-w-0 rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200';
 
+/** The StudySync mark (a stopwatch); the same drawing is public/favicon.svg. Decorative. */
+export function BrandMark({ className = 'h-7 w-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="8" fill="#4f46e5" />
+      <circle cx="16" cy="17.5" r="8.5" fill="none" stroke="#fff" strokeWidth="2.5" />
+      <path
+        d="M16 13v4.5l3 2"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M13.5 6.5h5" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Card({
   title,
   children,

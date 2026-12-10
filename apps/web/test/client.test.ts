@@ -4,6 +4,7 @@ import type { SessionDto, TaskDto } from '@studysync/shared';
 import { shouldNotifyBreakOver } from '../src/lib/breakNotification';
 import { CHIME_WINDOW_MS, shouldChimeBreakOver } from '../src/lib/breakSound';
 import { safeNext } from '../src/lib/safeNext';
+import { sessionWhen } from '../src/lib/sessionWhen';
 import { acceptSession } from '../src/realtime/sessionGuard';
 import { sortTasks } from '../src/realtime/useTasks';
 
@@ -109,5 +110,23 @@ describe('break-end sound (roadmap 4.3)', () => {
     expect(shouldChimeBreakOver({ ...base, nowMs: base.endsAtMs + CHIME_WINDOW_MS + 1 })).toBe(
       false,
     );
+  });
+});
+
+describe('sessionWhen (session list label)', () => {
+  const now = Date.parse('2026-12-10T12:00:00Z');
+  it('shows the day and time range in the user timezone', () => {
+    const label = sessionWhen('2026-12-09T13:00:00Z', '2026-12-09T14:30:00Z', 'Asia/Kolkata', now);
+    expect(label).toMatch(/Dec 9/);
+    expect(label).toMatch(/6:30.*–.*8:00/);
+    expect(label).not.toMatch(/2026/);
+  });
+  it('uses the local date, not the UTC date', () => {
+    expect(sessionWhen('2026-12-09T20:00:00Z', null, 'Asia/Kolkata', now)).toMatch(/Dec 10/);
+  });
+  it('adds the year for another year and omits the end while running', () => {
+    const label = sessionWhen('2025-12-31T10:00:00Z', null, 'UTC', now);
+    expect(label).toMatch(/2025/);
+    expect(label).not.toMatch(/–/);
   });
 });

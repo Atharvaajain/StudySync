@@ -27,7 +27,7 @@ export function RoomHistoryPage() {
   const { roomId = '' } = useParams();
   const { user } = useAuth();
   const today = localDateOf(serverClock.now(), user?.timezone ?? 'UTC');
-  const [range, setRange] = useState<(typeof RANGES)[number]>(30);
+  const [range, setRange] = useState<(typeof RANGES)[number]>(7);
   const [room, setRoom] = useState<RoomDto | null>(null);
   const [history, setHistory] = useState<RoomHistoryDto | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +92,7 @@ export function RoomHistoryPage() {
         <p className="text-sm text-slate-600" data-testid="room-history-summary">
           {days.length === 0
             ? `No study in this room in the last ${range} days.`
-            : `${formatTotal(roomTotal)} studied here on ${days.length} day${days.length === 1 ? '' : 's'} in the last ${range} days. Each person's time is their own — breaks never count.`}
+            : `${formatTotal(roomTotal)} studied here on ${days.length} day${days.length === 1 ? '' : 's'} in the last ${range} days. Each person's time is their own and counted on their own local day — breaks never count.`}
         </p>
       )}
 

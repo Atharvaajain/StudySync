@@ -102,7 +102,9 @@ export function DailyChart({ data }: { data: DailyStatsDto }) {
         {days.map((d, i) => (
           <span
             key={d.date}
-            className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center"
+            className={`flex min-w-0 flex-1 overflow-visible whitespace-nowrap ${
+              i === days.length - 1 && days.length > 7 ? 'justify-end' : 'justify-center'
+            }`}
           >
             {(days.length - 1 - i) % labelEvery === 0 ? dayLabel(d.date, days.length) : ''}
           </span>

@@ -8,8 +8,8 @@ status but studies at their own pace.
 
 **Status: MVP finalization** (all work is on `main`). Everything from Phases 0–2
 (accounts, solo timer, rooms, live statuses, room tasks, auto-save, restart safety) plus weekly /
-monthly charts, an activity heatmap, a break-end browser notification, a responsive UI down to
-360 px, clearer loading and error states, production configuration and deployment preparation.
+monthly charts, a 7 / 30 / 90-day daily chart, an activity heatmap, a room history page, a break-end
+browser notification and sound, a responsive UI down to 360 px, showcase demo data, clearer loading and error states, production configuration and deployment preparation.
 **Not deployed yet, and not ready for a public launch:** password reset and account deletion
 (decision D-4) are still missing. Reports: [MVP finalization](./docs/phase-3/TEST_REPORT.md) ·
 [Phase 2](./docs/phase-2/TEST_REPORT.md) · [Phase 1](./docs/phase-1/TEST_REPORT.md) ·
@@ -124,8 +124,9 @@ Useful variables: `FC_RUNS=50000 npm test` (more property-test cases),
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Accounts and profile | Register (timezone detected), login, logout, rotating refresh cookie with reuse detection, CSRF header, rate limits; name and timezone in Settings                        |
 | Solo timer           | Start · Take Break (5/10/15/30 only) · Break Over · manual Resume · End Study, refresh-proof, with an attached task                                                       |
-| Charts and heatmap   | Weekly / monthly Solo-vs-Rooms bars and a weekday × hour heatmap on History, each with a table view                                                                       |
-| Notifications        | Browser notification when a break ends (permission asked on the break click); it never resumes the timer                                                                  |
+| Charts and heatmap   | Daily (7 / 30 / 90 days) and weekly / monthly Solo-vs-Rooms bars and a weekday × hour heatmap on History, each with a table view                                          |
+| Room history         | Per day, each member's own study time in the room (their own local day), 7 / 30 / 90 days                                                                                 |
+| Notifications        | Browser notification and a short sound when a break ends (sound can be turned off in Settings); neither ever resumes the timer                                            |
 | Recording and stats  | Server-stamped segments (each with its timezone snapshot), breaks never counted; summary; TODAY Solo/Rooms/Total; per-day totals split at local midnight; history; streak |
 | Personal tasks       | Add, edit, complete, delete; live across your tabs                                                                                                                        |
 | Rooms                | Create (unique 6-character code), join by code or `/join/CODE` link, My Rooms, leave and rejoin; membership is permanent (D-2); at most 50 members (D-3)                  |
@@ -134,8 +135,8 @@ Useful variables: `FC_RUNS=50000 npm test` (more property-test cases),
 | Auto-save            | Disconnect grace (2 min, solo vs room liveness per ARCHITECTURE §11.3) and idle timeout (30 min in Break Over), stamped at the deadline; "session saved" notice           |
 | Restart safety       | Deadlines are data: a sweeper (every 5 s and at boot) with a liveness lease applies them after a crash or restart exactly as if processed on time                         |
 
-**Not built yet:** password reset and account deletion (D-4, required before a public launch),
-the room history page, notification sound. Never built: shared timers, chat, video, voice,
+**Not built yet:** password reset and account deletion (D-4, required before a public launch).
+Never built: shared timers, chat, video, voice,
 leaderboards.
 
 ---
