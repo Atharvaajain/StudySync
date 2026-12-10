@@ -5,7 +5,7 @@
 | Branch      | `claude/exciting-brahmagupta-2cyxve` (from `main`, `1cfbb06`) — **not merged into `main`**        |
 | Date        | 2026-12-10                                                                                        |
 | Environment | Claude Code cloud container · Node 22 · PostgreSQL 16 · Chromium (Playwright 1.63.0)              |
-| Verdict     | **All automated checks pass** (311 Vitest + 29 E2E). **Not deployed; not launch-ready** (D-4).    |
+| Verdict     | **All automated checks pass** (311 Vitest + 29 E2E). **Demo deployment** (Render + Neon); **not launch-ready** (D-4). |
 
 The product owner asked to refine the project for a public event. The work stays inside the
 approved scope (DEVELOPMENT_ROADMAP §11): the remaining Phase 4 items that were still open, demo
@@ -71,5 +71,5 @@ before.
 ## 4. Still open
 
 - **D-4 (launch blockers):** password reset and account deletion. Not built.
-- **Not deployed.** A live demo needs the deployment in [DEPLOYMENT.md](../DEPLOYMENT.md)
-  (Neon + Render, the product owner's accounts), or the local run in the README.
+- **Demo deployment only** (2026-12-10): Render free plan + Neon, single service; status and
+  smoke results in [DEPLOYMENT.md](../DEPLOYMENT.md). Not for public launch (D-4).

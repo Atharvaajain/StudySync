@@ -1,9 +1,15 @@
 # StudySync — Deployment Guide (Vercel + Render + Neon)
 
-> **Status: prepared and rehearsed locally — not deployed.** The production build, the
-> API-only backend and a Vercel-like proxy were rehearsed in the development container (see
-> [the readiness report](./PRODUCTION_READINESS.md)). No Vercel, Render or Neon account has been
-> used yet, so hosting-specific settings are **unverified until the first deployment passes §7**.
+> **Status: demo deployment, 2026-12-10.** The product owner deployed the single-service variant
+> (§1 "Alternative": Render serves the web app and the API, no Vercel) on Render's **free** plan,
+> with Neon PostgreSQL 16, both in Singapore, from branch `claude/exciting-brahmagupta-2cyxve`.
+> Free plan: no pre-deploy command, so the start command runs the migrations first (§5); the
+> instance sleeps after 15 minutes without traffic (first request then takes up to a minute).
+> §7 smoke from the development container: **11/12 passed** (health, database, web app and SPA
+> fallback, CSP, HSTS, register, refresh-cookie flags and rotation, authenticated read). The
+> Socket.IO checks could not run there (the container's proxy isn't used by the Socket.IO
+> client); the Socket.IO handshake answered correctly when fetched directly. Live rooms still
+> need the two-browser check in §7. The Vercel variant is still unverified.
 >
 > **Release blockers (decision D-4):** password reset and account deletion are not implemented.
 > Do not open StudySync to the public until they exist, or until you explicitly accept that.

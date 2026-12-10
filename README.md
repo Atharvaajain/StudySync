@@ -10,7 +10,7 @@ status but studies at their own pace.
 (accounts, solo timer, rooms, live statuses, room tasks, auto-save, restart safety) plus weekly /
 monthly charts, a 7 / 30 / 90-day daily chart, an activity heatmap, a room history page, a break-end
 browser notification and sound, a responsive UI down to 360 px, showcase demo data, clearer loading and error states, production configuration and deployment preparation.
-**Not deployed yet, and not ready for a public launch:** password reset and account deletion
+**Running as a demo deployment (Render + Neon), but not ready for a public launch:** password reset and account deletion
 (decision D-4) are still missing. Reports: [MVP finalization](./docs/phase-3/TEST_REPORT.md) ·
 [Phase 2](./docs/phase-2/TEST_REPORT.md) · [Phase 1](./docs/phase-1/TEST_REPORT.md) ·
 [Phase 0](./docs/phase-0/TEST_REPORT.md) · **[Deployment guide](./docs/DEPLOYMENT.md)** · **[Production readiness review](./docs/PRODUCTION_READINESS.md)**.
