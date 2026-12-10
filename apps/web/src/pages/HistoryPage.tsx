@@ -117,38 +117,40 @@ export function HistoryPage() {
         {daily.data ? <DailyChart data={daily.data} /> : !daily.error && <Loading />}
       </Card>
 
-      <Card
-        title={
-          granularity === 'week'
-            ? `Weekly · last ${PERIODS} weeks`
-            : `Monthly · last ${PERIODS} months`
-        }
-        testId="period-chart"
-        action={
-          <div className="flex gap-1 text-xs" role="group" aria-label="Chart period">
-            {(['week', 'month'] as const).map((g) => (
-              <button
-                key={g}
-                type="button"
-                aria-pressed={granularity === g}
-                data-testid={`granularity-${g}`}
-                onClick={() => setGranularity(g)}
-                className={`rounded px-2 py-1 ${granularity === g ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
-              >
-                {g === 'week' ? 'Weekly' : 'Monthly'}
-              </button>
-            ))}
-          </div>
-        }
-      >
-        <ErrorNote message={periods.error} onRetry={() => void periods.retry()} />
-        {periods.data ? <PeriodChart data={periods.data} /> : !periods.error && <Loading />}
-      </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card
+          title={
+            granularity === 'week'
+              ? `Weekly · last ${PERIODS} weeks`
+              : `Monthly · last ${PERIODS} months`
+          }
+          testId="period-chart"
+          action={
+            <div className="flex gap-1 text-xs" role="group" aria-label="Chart period">
+              {(['week', 'month'] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={granularity === g}
+                  data-testid={`granularity-${g}`}
+                  onClick={() => setGranularity(g)}
+                  className={`rounded px-2 py-1 ${granularity === g ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                >
+                  {g === 'week' ? 'Weekly' : 'Monthly'}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          <ErrorNote message={periods.error} onRetry={() => void periods.retry()} />
+          {periods.data ? <PeriodChart data={periods.data} /> : !periods.error && <Loading />}
+        </Card>
 
-      <Card title={`When you study · last ${HEATMAP_DAYS} days`} testId="heatmap-card">
-        <ErrorNote message={heatmap.error} onRetry={() => void heatmap.retry()} />
-        {heatmap.data ? <Heatmap data={heatmap.data} /> : !heatmap.error && <Loading />}
-      </Card>
+        <Card title={`When you study · last ${HEATMAP_DAYS} days`} testId="heatmap-card">
+          <ErrorNote message={heatmap.error} onRetry={() => void heatmap.retry()} />
+          {heatmap.data ? <Heatmap data={heatmap.data} /> : !heatmap.error && <Loading />}
+        </Card>
+      </div>
 
       <Card title="Sessions" testId="session-list">
         <ErrorNote message={listError} onRetry={() => void loadPage(cursor)} />
@@ -159,9 +161,9 @@ export function HistoryPage() {
             No sessions yet. Start studying on the dashboard.
           </p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="grid lg:grid-cols-2 lg:gap-x-10">
             {items.map((s) => (
-              <li key={s.id} data-testid="session-row">
+              <li key={s.id} data-testid="session-row" className="border-b border-slate-100">
                 <Link
                   to={`/sessions/${s.id}`}
                   className="-mx-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded px-2 py-2 text-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"

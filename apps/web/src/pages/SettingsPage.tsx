@@ -44,66 +44,68 @@ export function SettingsPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
-      <Card title="Profile">
-        <form className="space-y-3" onSubmit={(e) => void submit(e)}>
-          <ErrorNote message={error} />
-          {saved && (
-            <p role="status" className="text-sm text-emerald-700" data-testid="settings-saved">
-              Saved.
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card title="Profile">
+          <form className="space-y-3" onSubmit={(e) => void submit(e)}>
+            <ErrorNote message={error} />
+            {saved && (
+              <p role="status" className="text-sm text-emerald-700" data-testid="settings-saved">
+                Saved.
+              </p>
+            )}
+            <label className="block text-sm text-slate-700">
+              Name
+              <input
+                className={inputClass}
+                name="name"
+                maxLength={50}
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label className="block text-sm text-slate-700">
+              Timezone
+              <select
+                className={inputClass}
+                name="timezone"
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+              >
+                {zones.map((z) => (
+                  <option key={z} value={z}>
+                    {z}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-xs text-slate-500">
+              Your days are counted in this timezone. Changing it never rewrites past days.
             </p>
-          )}
-          <label className="block text-sm text-slate-700">
-            Name
+            <p className="text-xs text-slate-500">Email: {user?.email}</p>
+            <button type="submit" className={primaryButton}>
+              Save
+            </button>
+          </form>
+        </Card>
+        <Card title="Breaks">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
-              className={inputClass}
-              name="name"
-              maxLength={50}
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              type="checkbox"
+              data-testid="break-sound-toggle"
+              checked={soundOn}
+              onChange={(e) => {
+                setSoundOn(e.target.checked);
+                setBreakSoundEnabled(e.target.checked);
+              }}
             />
+            Play a short sound when a break ends
           </label>
-          <label className="block text-sm text-slate-700">
-            Timezone
-            <select
-              className={inputClass}
-              name="timezone"
-              value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-            >
-              {zones.map((z) => (
-                <option key={z} value={z}>
-                  {z}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="text-xs text-slate-500">
-            Your days are counted in this timezone. Changing it never rewrites past days.
+          <p className="mt-1 text-xs text-slate-500">
+            On this browser only. The sound never resumes your timer — you always press Resume.
           </p>
-          <p className="text-xs text-slate-500">Email: {user?.email}</p>
-          <button type="submit" className={primaryButton}>
-            Save
-          </button>
-        </form>
-      </Card>
-      <Card title="Breaks">
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            data-testid="break-sound-toggle"
-            checked={soundOn}
-            onChange={(e) => {
-              setSoundOn(e.target.checked);
-              setBreakSoundEnabled(e.target.checked);
-            }}
-          />
-          Play a short sound when a break ends
-        </label>
-        <p className="mt-1 text-xs text-slate-500">
-          On this browser only. The sound never resumes your timer — you always press Resume.
-        </p>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 }

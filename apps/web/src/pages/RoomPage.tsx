@@ -184,39 +184,44 @@ function Room({ roomId }: { roomId: string }) {
           {summary && (
             <SessionSummary summary={summary} onDismiss={() => setSummary(null)} linkToDetails />
           )}
-          <TimerPanel
-            session={session}
-            now={now}
-            pending={timer.pending}
-            onStart={() => {
-              setSummary(null);
-              void timer.start(roomId);
-            }}
-            onBreak={(minutes) => void timer.takeBreak(minutes)}
-            onResume={() => void timer.resume()}
-            onEnd={() => void timer.end().then((s) => s && setSummary(s))}
-            taskSlot={
-              session?.task ? (
-                <p className="text-sm text-slate-600">
-                  Working on <strong>{session.task.title}</strong>
-                </p>
-              ) : undefined
-            }
-          />
-          <MembersList members={members} myUserId={user?.id ?? ''} now={now} />
-          <TaskList
-            heading="Room tasks"
-            tasks={tasks.tasks}
-            error={tasks.error}
-            onDismissError={tasks.clearError}
-            onAdd={tasks.add}
-            onToggle={tasks.toggle}
-            onUpdate={tasks.update}
-            onDelete={tasks.remove}
-            showPeople
-            canDelete={(t) => t.createdBy.id === user?.id || state.room?.isCreator === true}
-          />
-          <TodayInRoom roomId={roomId} now={now} />
+          {/* Laptops and wider: your timer and the room tasks on the left, members beside them. */}
+          <div className="grid items-start gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+            <TimerPanel
+              session={session}
+              now={now}
+              pending={timer.pending}
+              onStart={() => {
+                setSummary(null);
+                void timer.start(roomId);
+              }}
+              onBreak={(minutes) => void timer.takeBreak(minutes)}
+              onResume={() => void timer.resume()}
+              onEnd={() => void timer.end().then((s) => s && setSummary(s))}
+              taskSlot={
+                session?.task ? (
+                  <p className="text-sm text-slate-600">
+                    Working on <strong>{session.task.title}</strong>
+                  </p>
+                ) : undefined
+              }
+            />
+            <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <MembersList members={members} myUserId={user?.id ?? ''} now={now} />
+              <TodayInRoom roomId={roomId} now={now} />
+            </div>
+            <TaskList
+              heading="Room tasks"
+              tasks={tasks.tasks}
+              error={tasks.error}
+              onDismissError={tasks.clearError}
+              onAdd={tasks.add}
+              onToggle={tasks.toggle}
+              onUpdate={tasks.update}
+              onDelete={tasks.remove}
+              showPeople
+              canDelete={(t) => t.createdBy.id === user?.id || state.room?.isCreator === true}
+            />
+          </div>
           <p className="text-center text-xs text-slate-400">
             Everyone has their own timer. A break or a departure never affects anyone else.
           </p>

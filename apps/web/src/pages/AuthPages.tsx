@@ -22,17 +22,25 @@ const FEATURES = [
 
 function AuthLayout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto max-w-sm px-4 py-12">
-      <h1 className="flex items-center gap-3 text-3xl font-bold text-slate-900">
-        <BrandMark className="h-9 w-9" />
-        StudySync
-      </h1>
-      <p className="mt-1 text-slate-600">Study together. Your time is always yours.</p>
-      <section className="mt-8 rounded-lg bg-white p-6 shadow-sm">
+    // Phones: brand, form, features. Laptops: brand and features on the left, the form on the right.
+    <main className="mx-auto grid min-h-screen max-w-sm content-center gap-x-16 px-4 py-12 lg:max-w-5xl lg:grid-cols-2 lg:items-center">
+      <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
+        <h1 className="flex items-center gap-3 text-3xl font-bold text-slate-900 lg:text-5xl">
+          <BrandMark className="h-9 w-9 lg:h-14 lg:w-14" />
+          StudySync
+        </h1>
+        <p className="mt-1 text-slate-600 lg:mt-3 lg:text-xl">
+          Study together. Your time is always yours.
+        </p>
+      </div>
+      <section className="mt-8 rounded-lg bg-white p-6 shadow-sm lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-8">
         <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
         {children}
       </section>
-      <ul className="mt-6 space-y-2 text-sm text-slate-600" aria-label="What StudySync does">
+      <ul
+        className="mt-6 space-y-2 text-sm text-slate-600 lg:col-start-1 lg:row-start-2 lg:self-start lg:text-base"
+        aria-label="What StudySync does"
+      >
         {FEATURES.map(([icon, text]) => (
           <li key={text} className="flex gap-2">
             <span aria-hidden="true">{icon}</span>

@@ -44,7 +44,7 @@ export function AppShell() {
   const showRoomBanner = roomPath !== null && location.pathname !== roomPath;
 
   return (
-    <div className="mx-auto max-w-2xl px-3 py-4 sm:px-4">
+    <div className="mx-auto max-w-[96rem] px-3 py-4 sm:px-6 lg:px-8">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
         <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-label="Main">
           <span className="flex items-center gap-2 text-lg font-bold text-slate-900">

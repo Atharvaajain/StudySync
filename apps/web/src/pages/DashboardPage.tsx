@@ -153,53 +153,60 @@ export function DashboardPage() {
       {summary && (
         <SessionSummary summary={summary} onDismiss={() => setSummary(null)} linkToDetails />
       )}
-      <TimerPanel
-        session={session}
-        now={now}
-        pending={timer.pending}
-        onStart={() => {
-          setSummary(null);
-          void timer.start(null, startTaskId || null).then((s) => {
-            if (s) setStartTaskId('');
-          });
-        }}
-        onBreak={(minutes) => void timer.takeBreak(minutes)}
-        onResume={() => void timer.resume()}
-        onEnd={() => void timer.end().then((s) => s && setSummary(s))}
-        taskSlot={taskSlot}
-        note={
-          session?.roomId ? (
-            <span data-testid="room-session-note">
-              This session lives in{' '}
-              <Link to={`/rooms/${session.roomId}`} className="underline">
-                {session.roomName}
-              </Link>
-              . Resume it from the room.
-            </span>
-          ) : session ? (
-            <span className="flex flex-wrap items-center gap-3">
-              <span>Solo session. Your study time is always yours.</span>
-              <StudyWithFriends />
-            </span>
-          ) : (
-            'Your study time is always yours.'
-          )
-        }
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TodayCard today={today} session={session} now={now} />
-        <StreakCard streak={streak} />
+      {/* Laptops and wider: timer and today on the left, tasks and rooms on the right. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="space-y-4">
+          <TimerPanel
+            session={session}
+            now={now}
+            pending={timer.pending}
+            onStart={() => {
+              setSummary(null);
+              void timer.start(null, startTaskId || null).then((s) => {
+                if (s) setStartTaskId('');
+              });
+            }}
+            onBreak={(minutes) => void timer.takeBreak(minutes)}
+            onResume={() => void timer.resume()}
+            onEnd={() => void timer.end().then((s) => s && setSummary(s))}
+            taskSlot={taskSlot}
+            note={
+              session?.roomId ? (
+                <span data-testid="room-session-note">
+                  This session lives in{' '}
+                  <Link to={`/rooms/${session.roomId}`} className="underline">
+                    {session.roomName}
+                  </Link>
+                  . Resume it from the room.
+                </span>
+              ) : session ? (
+                <span className="flex flex-wrap items-center gap-3">
+                  <span>Solo session. Your study time is always yours.</span>
+                  <StudyWithFriends />
+                </span>
+              ) : (
+                'Your study time is always yours.'
+              )
+            }
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TodayCard today={today} session={session} now={now} />
+            <StreakCard streak={streak} />
+          </div>
+        </div>
+        <div className="space-y-4">
+          <TaskList
+            tasks={tasks.tasks}
+            error={tasks.error}
+            onDismissError={tasks.clearError}
+            onAdd={tasks.add}
+            onToggle={tasks.toggle}
+            onUpdate={tasks.update}
+            onDelete={tasks.remove}
+          />
+          <RoomsPanel />
+        </div>
       </div>
-      <TaskList
-        tasks={tasks.tasks}
-        error={tasks.error}
-        onDismissError={tasks.clearError}
-        onAdd={tasks.add}
-        onToggle={tasks.toggle}
-        onUpdate={tasks.update}
-        onDelete={tasks.remove}
-      />
-      <RoomsPanel />
     </div>
   );
 }

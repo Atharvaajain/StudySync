@@ -96,41 +96,43 @@ export function RoomHistoryPage() {
         </p>
       )}
 
-      {days.map((day) => {
-        const dayTotal = day.members.reduce((s, m) => s + m.studyMs, 0);
-        return (
-          <Card
-            key={day.date}
-            title={`${dateLabel(day.date, today)} · ${formatTotal(dayTotal)}`}
-            testId="room-history-day"
-          >
-            <ul className="space-y-1" data-date={day.date}>
-              {day.members.map((m) => (
-                <li
-                  key={m.user.id}
-                  data-testid="room-history-member"
-                  data-study-ms={m.studyMs}
-                  className="grid grid-cols-[minmax(0,8rem)_1fr_4.5rem] items-center gap-2 text-sm"
-                >
-                  <span className="truncate text-slate-800">
-                    {m.user.name}
-                    {m.user.id === user?.id ? ' (you)' : ''}
-                  </span>
-                  <span className="h-2.5 rounded bg-slate-100" aria-hidden="true">
-                    <span
-                      className="block h-2.5 rounded bg-[#eb6834]"
-                      style={{ width: `${(m.studyMs / maxMs) * 100}%` }}
-                    />
-                  </span>
-                  <span className="text-right font-mono text-slate-900">
-                    {formatTotal(m.studyMs)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        );
-      })}
+      <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        {days.map((day) => {
+          const dayTotal = day.members.reduce((s, m) => s + m.studyMs, 0);
+          return (
+            <Card
+              key={day.date}
+              title={`${dateLabel(day.date, today)} · ${formatTotal(dayTotal)}`}
+              testId="room-history-day"
+            >
+              <ul className="space-y-1" data-date={day.date}>
+                {day.members.map((m) => (
+                  <li
+                    key={m.user.id}
+                    data-testid="room-history-member"
+                    data-study-ms={m.studyMs}
+                    className="grid grid-cols-[minmax(0,8rem)_1fr_4.5rem] items-center gap-2 text-sm"
+                  >
+                    <span className="truncate text-slate-800">
+                      {m.user.name}
+                      {m.user.id === user?.id ? ' (you)' : ''}
+                    </span>
+                    <span className="h-2.5 rounded bg-slate-100" aria-hidden="true">
+                      <span
+                        className="block h-2.5 rounded bg-[#eb6834]"
+                        style={{ width: `${(m.studyMs / maxMs) * 100}%` }}
+                      />
+                    </span>
+                    <span className="text-right font-mono text-slate-900">
+                      {formatTotal(m.studyMs)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }
