@@ -131,11 +131,11 @@ describe('periods and heatmap (§6.11, §6.12)', () => {
   it('weekly and monthly totals equal the sum of /stats/daily; zero-filled; qualified days', async () => {
     const id = (await createUser(testDb(), { timezone: 'Asia/Kolkata' })).id;
     const token = h.tokenFor(id);
-    // Mon 2026-10-26 … Sun 11-01 and Mon 11-02: 30 min each on three days, 10 min on one.
+    // Mon 2026-10-26 … Sun 11-01 and Mon 11-02: 30 min each on three days, 4 min (no streak day) on one.
     for (const [day, min] of [
       ['2026-10-26', 30],
       ['2026-10-31', 30],
-      ['2026-11-01', 10],
+      ['2026-11-01', 4],
       ['2026-11-02', 30],
     ] as const) {
       await soloSession(h, id, `${day}T04:30:00Z`, min * MIN);
@@ -152,7 +152,7 @@ describe('periods and heatmap (§6.11, §6.12)', () => {
       ]),
     ).toEqual([
       ['2026-10-19', 0, 0],
-      ['2026-10-26', 70, 2],
+      ['2026-10-26', 64, 2],
       ['2026-11-02', 30, 1],
     ]);
     const months = await api(h)
@@ -165,7 +165,7 @@ describe('periods and heatmap (§6.11, §6.12)', () => {
       ]),
     ).toEqual([
       ['2026-10-01', 60],
-      ['2026-11-01', 40],
+      ['2026-11-01', 34],
     ]);
     const bad = await api(h)
       .get('/api/v1/stats/periods?granularity=year&from=2026-10-01&to=2026-11-30')
@@ -200,7 +200,7 @@ describe('periods and heatmap (§6.11, §6.12)', () => {
     expect(tooLong.status).toBe(400);
   });
 
-  it('streak threshold is exactly 25 minutes of recorded study (R11)', () => {
-    expect(STREAK_MIN_STUDY_MS).toBe(25 * MIN);
+  it('streak threshold is exactly 5 minutes of recorded study (R11, D-9)', () => {
+    expect(STREAK_MIN_STUDY_MS).toBe(5 * MIN);
   });
 });

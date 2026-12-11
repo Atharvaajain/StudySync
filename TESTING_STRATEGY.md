@@ -226,7 +226,7 @@ token refresh. XSS strings render as text. Accessibility checks on key pages.
 | E2E-11 | User in Asia/Kolkata studies 23:30–00:30 → history shows 30 + 30 min on two days | 1 |
 | E2E-12 | Room reuse: leave, next day rejoin from My Rooms. Tasks and membership persist; Today in this room starts fresh. | 2 |
 | E2E-13 | Today in this room: three members' values correct and ticking live | 2 |
-| E2E-14 | Streak: 24 min → not counted; 25 min → counted; consecutive days increment; a skipped day resets | 3 |
+| E2E-14 | Streak (D-9): 4 min → not counted; 5 min → counted; consecutive days increment; a skipped day resets | 3 |
 | E2E-15 | Weekly and monthly charts match `/stats/periods` | 3 |
 | E2E-16 | Break-end browser notification + sound fire at 0 and never resume the timer | 4 |
 | E2E-17 | Saved-session toast after a disconnect auto-save, shown exactly once | 4 |

@@ -530,7 +530,7 @@ ORDER BY local_date;
 ### 6.2 Streak (F-36, F-37): computed, never stored
 
 ```sql
--- $1 user_id, $2 now, $3 threshold_ms (1500000)
+-- $1 user_id, $2 now, $3 threshold_ms (300000, D-9)
 WITH seg AS (
   SELECT s.timezone AS tz, s.started_at, COALESCE(s.ended_at, $2) AS ended_at
   FROM study_segments s WHERE s.user_id = $1

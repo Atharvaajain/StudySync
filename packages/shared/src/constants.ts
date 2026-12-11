@@ -17,8 +17,8 @@ export const DISCONNECT_GRACE_MS = 120_000;
 /** R10: idle timeout after the break countdown has finished. */
 export const BREAK_OVER_IDLE_TIMEOUT_MS = 1_800_000;
 
-/** R11: minimum recorded study per local day for a streak day. */
-export const STREAK_MIN_STUDY_MS = 1_500_000;
+/** R11 (D-9): minimum recorded study per local day for a streak day — 5 minutes. */
+export const STREAK_MIN_STUDY_MS = 300_000;
 
 /** R17: room codes — 6 characters, no O/0/I/1. */
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

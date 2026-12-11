@@ -211,7 +211,7 @@ export class StatsService {
   }
 
   /**
-   * GET /stats/streak (§6.2): consecutive local days with ≥ 25 min of recorded study, from
+   * GET /stats/streak (§6.2): consecutive local days with ≥ 5 min (D-9) of recorded study, from
    * history. The current streak survives until the end of today: if yesterday qualified and
    * today not yet, it is shown "at risk".
    */

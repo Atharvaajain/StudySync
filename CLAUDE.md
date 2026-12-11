@@ -9,7 +9,7 @@ Phase 0 (spike), Phase 1 (solo core), Phase 2 (rooms) and the MVP finalization
 (charts, heatmap, break notification, UX pass, security review, production config, deployment
 preparation), merged into `main` on 2026-11-28 at the product owner's request; the phase branches
 were removed (one branch). Showcase refinement (room history, break-end sound, 7/30/90-day daily
-chart, demo seed, visual polish, dashboard and room redesign; `docs/phase-4/TEST_REPORT.md`) is on
+chart, demo seed, visual polish, dashboard and room redesign, 5-minute streak day (D-9); `docs/phase-4/TEST_REPORT.md`) is on
 `claude/exciting-brahmagupta-2cyxve`, awaiting the product owner's approval to merge. **Demo deployment on Render + Neon (free plans, 2026-12-10; `docs/DEPLOYMENT.md`); not launch-ready** until password
 reset and account deletion (D-4) exist. Do not start new work until the product owner
 asks for it. Reports: `docs/phase-<n>/TEST_REPORT.md`; deployment:
@@ -46,8 +46,8 @@ Rooms are always-on spaces joined by a 6-character code. Members see each other'
 (🟢 studying / 🟡 on break with countdown / ⚪ idle / ⚫ offline) and share a task list, but
 **study time is always individual**. Breaks are 5/10/15/30 min and never count. Resume is
 manual and only after the countdown ends. Sessions auto-save after a 2-minute disconnect or 30
-minutes in Break Over. Days are counted in the user's timezone. A streak day needs ≥ 25
-minutes of recorded study.
+minutes in Break Over. Days are counted in the user's timezone. A streak day needs ≥ 5
+minutes of recorded study (D-9).
 
 > **Core rule: your study time is always yours. Rooms give presence and shared tasks — never a shared timer.**
 
@@ -82,7 +82,7 @@ stop and ask.
 12. **All timestamps stored in UTC.** **Daily totals use the user's timezone** (split at local midnights).
     Each segment keeps the timezone snapshot from when it started. Historical totals group by
     that snapshot; "today" uses the current timezone (D-6).
-13. **Streak = consecutive local days with ≥ 25 min recorded study, computed from history.**
+13. **Streak = consecutive local days with ≥ 5 min recorded study (D-9), computed from history.**
     Never store a counter.
 14. Room codes: 6 chars from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no O/0/I/1), unique.
 
@@ -108,6 +108,7 @@ reset and account deletion (D-4).
 | D-6 | Timezone snapshot per segment; historical totals use it |
 | D-7 | Solo vs room liveness documented and tested separately |
 | D-8 | A member can leave a room for good (not while their session lives there); the room stays; rejoin by code |
+| D-9 | A streak day needs ≥ 5 min of recorded study (was 25); computed, so it applies to past days too |
 
 ## Document map
 

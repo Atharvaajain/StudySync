@@ -49,8 +49,8 @@ function dayLabel(date: string, count: number): string {
 }
 
 /**
- * Daily stacked bars (roadmap 3.3) for the last 7 / 30 / 90 days, with the 25-minute streak
- * line (F-36). Zero days keep their slot, so gaps in a streak stay visible.
+ * Daily stacked bars (roadmap 3.3) for the last 7 / 30 / 90 days, with the streak-day line
+ * (F-36, D-9). Zero days keep their slot, so gaps in a streak stay visible.
  */
 export function DailyChart({ data }: { data: DailyStatsDto }) {
   const days = data.days;
@@ -64,7 +64,7 @@ export function DailyChart({ data }: { data: DailyStatsDto }) {
       <div
         className={`relative flex h-40 items-end border-b border-slate-200 ${days.length > 31 ? 'gap-px' : 'gap-1'}`}
         role="img"
-        aria-label={`Daily study time for the last ${days.length} days, solo and in rooms. The dashed line marks 25 minutes, a streak day. Exact values are in the table below.`}
+        aria-label={`Daily study time for the last ${days.length} days, solo and in rooms. The dashed line marks ${STREAK_MIN_STUDY_MS / 60_000} minutes, a streak day. Exact values are in the table below.`}
       >
         <div
           className="pointer-events-none absolute inset-x-0 border-t border-dashed border-emerald-500"
@@ -113,7 +113,8 @@ export function DailyChart({ data }: { data: DailyStatsDto }) {
       <figcaption className="text-xs text-slate-500">
         Total {formatTotal(total)} · average{' '}
         {formatTotal(Math.round(total / Math.max(1, days.length)))} a day · {streakDays} streak day
-        {streakDays === 1 ? '' : 's'}. Dashed line = 25 minutes. Break time never counts.
+        {streakDays === 1 ? '' : 's'}. Dashed line = {STREAK_MIN_STUDY_MS / 60_000} minutes. Break
+        time never counts.
       </figcaption>
       <DataTable
         headers={['Date', 'Solo', 'Rooms', 'Total', 'Streak day']}

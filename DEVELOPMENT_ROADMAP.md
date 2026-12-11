@@ -174,7 +174,7 @@ as documented in ARCHITECTURE §11.3 (D-7).
 **Tests:** INT-STATS (streak, periods), streak edge cases (today/yesterday boundary, late
 segment crossing midnight, timezone change, DST days), E2E-14, E2E-15.
 
-**Acceptance:** a day counts only with ≥ 25 min of recorded study (presence and breaks don't
+**Acceptance:** a day counts only with ≥ 5 min (D-9) of recorded study (presence and breaks don't
 count). The streak equals a hand-computed value on the seed data. The charts match `/stats/daily`.
 
 ---

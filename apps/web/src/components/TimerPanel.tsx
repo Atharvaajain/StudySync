@@ -26,7 +26,7 @@ interface Props {
   taskSlot?: ReactNode;
   /** Extra note under the controls (e.g. where the session lives). */
   note?: ReactNode;
-  /** My study time today vs the 25-minute streak day (F-36): the ring shows it. */
+  /** My study time today vs the streak day (F-36, D-9): the ring shows it. */
   goal?: { doneMs: number; targetMs: number } | null;
 }
 

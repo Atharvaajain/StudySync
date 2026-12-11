@@ -4,7 +4,12 @@
  * Sessions are created through the real SessionService with a controlled clock.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { DailyStatsDto, StreakDto, TodayDto } from '@studysync/shared';
+import {
+  STREAK_MIN_STUDY_MS,
+  type DailyStatsDto,
+  type StreakDto,
+  type TodayDto,
+} from '@studysync/shared';
 import { audit, createUser, testDb } from '../helpers/db';
 import { MIN, startHarness, type Harness } from '../helpers/harness';
 import { api, bearer } from '../helpers/http';
@@ -166,7 +171,7 @@ describe('INT-ACC accounting rules', () => {
       soloMs: 37 * MIN,
       roomsMs: 0,
       totalMs: 37 * MIN,
-      thresholdMs: 25 * MIN,
+      thresholdMs: STREAK_MIN_STUDY_MS,
       qualified: true,
       serverNow: '2026-11-01T12:07:00.000Z',
     });
@@ -235,7 +240,7 @@ describe('INT-ACC accounting rules', () => {
   });
 });
 
-describe('INT-STATS streak (R11: ≥ 25 min per local day, computed from history)', () => {
+describe('INT-STATS streak (R11, D-9: ≥ 5 min per local day, computed from history)', () => {
   async function streak(id: string): Promise<StreakDto> {
     return (
       await api(h)
@@ -246,14 +251,15 @@ describe('INT-STATS streak (R11: ≥ 25 min per local day, computed from history
 
   it('counts consecutive qualified days, is "at risk" until today qualifies, and resets on a gap', async () => {
     const id = await user('Asia/Kolkata');
-    // 25 min on 10-28, 10-29, 10-30 and 24:59 on 10-26 (does not qualify), local IST days.
-    await soloSession(h, id, '2026-10-26T04:30:00Z', 25 * MIN - 1_000);
+    const T = STREAK_MIN_STUDY_MS; // 5 min (D-9)
+    // T on 10-28, 10-29, 10-30 and T − 1 s on 10-26 (does not qualify), local IST days.
+    await soloSession(h, id, '2026-10-26T04:30:00Z', T - 1_000);
     for (const day of ['2026-10-28', '2026-10-29', '2026-10-30']) {
-      await soloSession(h, id, `${day}T04:30:00Z`, 25 * MIN);
+      await soloSession(h, id, `${day}T04:30:00Z`, T);
     }
-    // Two sessions on 10-31 that only qualify together (15 + 10).
-    await soloSession(h, id, '2026-10-31T04:30:00Z', 15 * MIN);
-    await soloSession(h, id, '2026-10-31T06:30:00Z', 10 * MIN);
+    // Two sessions on 10-31 that only qualify together (3 + 2 min).
+    await soloSession(h, id, '2026-10-31T04:30:00Z', 3 * MIN);
+    await soloSession(h, id, '2026-10-31T06:30:00Z', 2 * MIN);
 
     h.clock.set(Date.parse('2026-11-01T05:00:00Z')); // 10:30 IST on 11-01
     expect(await streak(id)).toEqual({
@@ -263,11 +269,11 @@ describe('INT-STATS streak (R11: ≥ 25 min per local day, computed from history
       lastQualifiedDate: '2026-10-31',
       todayQualified: false,
       todayMs: 0,
-      thresholdMs: 25 * MIN,
+      thresholdMs: T,
       atRisk: true,
     });
 
-    await soloSession(h, id, '2026-11-01T05:00:00Z', 25 * MIN);
+    await soloSession(h, id, '2026-11-01T05:00:00Z', T);
     expect(await streak(id)).toMatchObject({ current: 5, todayQualified: true, atRisk: false });
 
     // Two days later without study: the streak is broken; the longest is kept.

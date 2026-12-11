@@ -37,7 +37,7 @@
 | 2-minute grace (solo vs room liveness), 30-minute idle, restart safety | RT-4a/RT-4b, RT-8, CT-4, INT-RESILIENCE (crash + restart), P5–P7 |
 | Rooms: codes, join, 50 members, permanent membership, moves without reset, room tasks | INT-ROOMS, CT-10/CT-11, RT-7, RT-10, E2E-4/5/7/8/12 |
 | Timezones and history | §6.1 DST matrix, SQL ↔ Intl cross-check (300 random cases), non-UTC DB session, D-6 snapshot, E2E-11 |
-| Streak (≥ 25 min per local day, from history) | INT-STATS streak tests (24:59 doesn't count, 15 + 10 does, at-risk, gaps) |
+| Streak (≥ 5 min per local day, D-9, from history) | INT-STATS streak tests (4:59 doesn't count, 3 + 2 min does, at-risk, gaps) |
 
 ## 3. Gaps found in the requirements review
 

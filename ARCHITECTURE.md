@@ -53,7 +53,7 @@ Companion documents:
 > tracked individually: anyone can break, leave or rejoin without affecting anyone else. The
 > server records time in segments. Sessions auto-save after 2 minutes of disconnection or 30
 > minutes of idleness. Days are counted in the user's local timezone. A streak day requires at
-> least 25 minutes of actual recorded study.
+> least 5 minutes of actual recorded study (D-9; originally 25).
 
 **Core rule:** *Your study time is always yours. Rooms give presence and shared tasks — never a
 shared timer.*
@@ -120,7 +120,7 @@ Every feature in the final spec, where it is designed, and the build phase that 
 | F-33 | Every session (solo or room) contributes to the daily total | §14.2 | 1 |
 | F-34 | Timezone captured at signup (auto-detected, editable) | §14.6 | 1 |
 | F-35 | UTC storage; local-day grouping; 11pm–1am splits across two days | §14.3 | 1 |
-| F-36 | Streak: ≥ 25 min recorded study per local day; presence doesn't count | §14.4 | 3 |
+| F-36 | Streak: ≥ 5 min (D-9) recorded study per local day; presence doesn't count | §14.4 | 3 |
 | F-37 | Streak computed from history, never a stored counter | §14.4 | 3 |
 | F-38 | Today view: Solo / Rooms / Total | §14.2 | 1 |
 | F-39 | Session summary: studied, breaks, where, task, completed during session | §13.11 | 1 |
@@ -154,7 +154,7 @@ constraint**. Test IDs are defined in [TESTING_STRATEGY.md](./TESTING_STRATEGY.m
 | R8 | Room tasks synchronize in real time | Mutation → commit → `room_task_updated` to `room:{id}`. Version and set-semantics toggles. Resync on (re)join. | T-R8 |
 | R9 | Disconnect grace 2 min → auto-save | `disconnected_at` is persisted. Deadline `disconnected_at + 2 min` → `ENDED (DISCONNECTED)`, with open intervals closed at the disconnect instant. A liveness lease covers crashes. Recovery survives restarts. | T-R9 |
 | R10 | Idle timeout 30 min in Break Over → auto-save | Deadline `break_ends_at + 30 min` → `ENDED (IDLE_TIMEOUT)`. DB `brk_close_window` (a break can never stay open past `ends_at + 30 min`). Recovery survives restarts. | T-R10 |
-| R11 | Streak: ≥ 25 min actual study per local day, computed from history | Gaps-and-islands **query** over per-day totals computed from segments. There is no stored streak counter. | T-R11 |
+| R11 | Streak: ≥ 5 min (D-9) actual study per local day, computed from history | Gaps-and-islands **query** over per-day totals computed from segments. There is no stored streak counter. | T-R11 |
 | R12 | All timestamps stored in UTC | `timestamptz`, DB/session/process timezone UTC, API ISO-8601 with `Z`. | T-R12 |
 | R13 | Daily totals use the user's timezone | Segments carry a timezone snapshot and are split at local midnights in SQL (DST-safe, validated). "Today" is resolved in the user's current timezone. | T-R13 |
 | R14 | Server is the source of truth for time | Clients never send timestamps or durations. Every instant comes from the injected server `Clock`. | T-R14 |
@@ -216,6 +216,7 @@ Changing any of them requires a new explicit decision.
 | D-6 | Timezone history | **Each study segment keeps the timezone snapshot taken when it started. Historical daily totals group each segment by its own snapshot.** | Binding rule for daily totals, Solo/Rooms split, history, charts and streak days (§14.6). "Today" uses the current timezone. |
 | D-7 | Liveness | Solo-session and room-session liveness are defined separately and documented side by side. | §11.3 comparison table, RT-4a / RT-4b / E2E-9 / E2E-18 tests. No rule change. |
 | D-8 | Leaving a room (2026-12-10, product owner; amends D-2) | **A member can leave a room for good** ("Leave" in the dashboard's Rooms list, after a confirmation). The room disappears from their My Rooms and they lose access to its members, tasks, statuses and history. **The room stays for everyone else; it is never deleted.** Their recorded study stays in their own history and in the room history. They can rejoin with the code. **Refused while their active session lives in that room** (`SESSION_IN_THIS_ROOM`: End Study first); a solo session or a session elsewhere doesn't matter. | `DELETE /rooms/:roomId/membership` (API_DESIGN §5) under the per-user advisory lock, then presence ends at once (no display grace) and `member_removed` goes to the room and the user's devices. Audit G now covers ACTIVE room sessions only (DATABASE_DESIGN §8). A room whose last member leaves stays, unused; its code still works. |
+| D-9 | Streak threshold (2026-12-11, product owner; amends R11, F-36) | **A streak day needs at least 5 minutes of recorded study** (was 25). Everything else about streaks is unchanged: local days, computed from history, presence and break time never count, no stored counter. | `STREAK_MIN_STUDY_MS = 300_000`. No schema change and nothing to migrate: qualified days and streaks are computed on every read, so the new threshold also applies to past days. `thresholdMs` in `/stats/today` and `/stats/streak` becomes `300000`. UI texts read the constant. |
 
 ### 5.2 Future enhancements (post-MVP, not scheduled)
 
@@ -799,7 +800,7 @@ from them:
 | Session studied time | Σ segment durations of the session |
 | Daily totals (Solo / Rooms / Total) | Segments split at local midnights, grouped by local date and by `room_id IS NULL` |
 | Today in this room | Daily split filtered to `room_id = R`, each member's own "today" |
-| Streak | Gaps-and-islands over daily totals ≥ 1,500,000 ms |
+| Streak | Gaps-and-islands over daily totals ≥ 300,000 ms (D-9) |
 | Weekly / monthly / heatmap | Same split, grouped by ISO week / month / local weekday × hour |
 
 The running segment is included as `[started_at, now)`.
@@ -832,7 +833,7 @@ cases. Each conserved total time exactly:
 Computed on every read and **never stored**:
 
 1. Daily totals per local date (§14.3), including the running segment.
-2. Qualifying dates: `study_ms ≥ 1,500,000`. Presence and break time contribute nothing.
+2. Qualifying dates: `study_ms ≥ 300,000` (5 min, D-9). Presence and break time contribute nothing.
 3. Gaps-and-islands over qualifying dates → runs.
 4. **Current** = length of the run ending today, or ending yesterday if today hasn't qualified
    (then `atRisk = true`), else 0. **Longest** = max run length. "Today" is in the user's
@@ -1118,7 +1119,7 @@ everything is committed and pushed, and the DB is rebuilt with `db:reset`.
 | `BREAK_DURATIONS_MINUTES` | `[5, 10, 15, 30]` |
 | `DISCONNECT_GRACE_MS` | `120_000` |
 | `BREAK_OVER_IDLE_TIMEOUT_MS` | `1_800_000` |
-| `STREAK_MIN_STUDY_MS` | `1_500_000` |
+| `STREAK_MIN_STUDY_MS` | `300_000` (5 min, D-9; was `1_500_000`) |
 | `ROOM_CODE_ALPHABET` / `ROOM_CODE_LENGTH` | `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` / `6` |
 | `ROOM_MAX_MEMBERS` | `50` (decided, D-3) |
 | `LEASE_REFRESH_MS` / `LEASE_STALE_MS` / `SWEEP_INTERVAL_MS` | `30_000` / `90_000` / `5_000` |

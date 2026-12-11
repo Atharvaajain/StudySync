@@ -129,10 +129,10 @@ interface SessionSummaryDto {
 }
 
 interface TodayDto { localDate: LocalDate; timezone: string; soloMs: number; roomsMs: number; totalMs: number;
-                     thresholdMs: 1500000; qualified: boolean; serverNow: Instant }
+                     thresholdMs: 300000; qualified: boolean; serverNow: Instant }   // 5 min, D-9
 interface StreakDto { current: number; longest: number; currentStart: LocalDate | null;
                       lastQualifiedDate: LocalDate | null; todayQualified: boolean; todayMs: number;
-                      thresholdMs: 1500000; atRisk: boolean }
+                      thresholdMs: 300000; atRisk: boolean }                           // 5 min, D-9
 ```
 
 ---

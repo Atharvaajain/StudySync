@@ -17,7 +17,7 @@ export function liveExtraMs(
   return Math.max(0, now - from);
 }
 
-/** My study time today (live) against the 25-minute streak day, for the timer ring. */
+/** My study time today (live) against the streak day (D-9), for the timer ring. */
 export function todayGoal(
   today: TodayDto | null,
   session: SessionDto | null,
@@ -80,13 +80,14 @@ export function TodayCard({
         ))}
       </dl>
       <p className="mt-2 text-xs text-slate-500">
-        Days follow your timezone ({today.timezone}). 25 minutes of study keeps your streak.
+        Days follow your timezone ({today.timezone}). {STREAK_MIN_STUDY_MS / 60_000} minutes of
+        study keeps your streak.
       </p>
     </Card>
   );
 }
 
-/** Streak: consecutive local days with ≥ 25 min, computed from history (F-36, F-37). */
+/** Streak: consecutive local days with ≥ 5 min (D-9), computed from history (F-36, F-37). */
 export function StreakCard({ streak }: { streak: StreakDto | null }) {
   return (
     <Card title="Streak" testId="streak">
